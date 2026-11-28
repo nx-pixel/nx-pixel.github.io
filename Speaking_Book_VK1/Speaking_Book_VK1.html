@@ -1,0 +1,440 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Говорящая Книга Ведической Королевы</title>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@400;700&family=Cormorant+Garamond:ital,wght@1,400;1,600&display=swap" rel="stylesheet">
+
+    <style>
+        /* --- АТМОСФЕРА --- */
+        body {
+            margin: 0;
+            padding: 0;
+            background-color: #050505;
+            background-image: radial-gradient(circle at center, #1a1510 0%, #000000 100%);
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-family: 'Cormorant Garamond', serif;
+            color: #dcd0b0;
+            overflow: hidden;
+        }
+
+        /* --- СВИТОК --- */
+        .scroll-container {
+            width: 90%;
+            max-width: 800px;
+            height: 85vh;
+            position: relative;
+            background-color: #e3d5b8;
+            background-image: url('https://www.transparenttextures.com/patterns/aged-paper.png');
+            box-shadow: 0 0 30px rgba(0,0,0,0.8), inset 0 0 60px rgba(62, 50, 38, 0.5);
+            border-radius: 5px;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            transform: rotate(-0.5deg);
+        }
+
+        .scroll-container::before, .scroll-container::after {
+            content: "";
+            position: absolute;
+            left: 0; right: 0; height: 40px;
+            background: linear-gradient(to bottom, rgba(0,0,0,0.4), transparent);
+            z-index: 5; pointer-events: none;
+        }
+        .scroll-container::before { top: 0; }
+        .scroll-container::after { bottom: 0; background: linear-gradient(to top, rgba(0,0,0,0.4), transparent); }
+
+        /* --- ЗАГОЛОВОК --- */
+        .header {
+            text-align: center;
+            padding: 25px 0;
+            font-family: 'Cinzel Decorative', cursive;
+            font-size: 2.2em;
+            color: #3e3226;
+            text-shadow: 1px 1px 0px rgba(255,255,255,0.3);
+            border-bottom: 2px solid #8a6d3b;
+            background: rgba(62, 50, 38, 0.1);
+            letter-spacing: 4px;
+        }
+
+        /* --- СТРАНИЦЫ --- */
+        .pages {
+            flex: 1;
+            padding: 40px 50px;
+            overflow-y: auto;
+            scroll-behavior: smooth;
+        }
+
+        .pages::-webkit-scrollbar { width: 8px; }
+        .pages::-webkit-scrollbar-thumb { background: #8a6d3b; border-radius: 4px; }
+
+        /* --- ЗАПИСИ --- */
+        .entry {
+            margin-bottom: 50px;
+            opacity: 0;
+            animation: inkReveal 2s ease-out forwards;
+            position: relative;
+        }
+
+        /* Вопрос пользователя */
+        .user-entry {
+            text-align: right;
+            font-family: 'Cormorant Garamond', serif;
+            font-style: italic;
+            color: #5c4e38;
+            font-size: 1.5em;
+            margin-top: 30px;
+            border-right: 3px solid #8a6d3b;
+            padding-right: 20px;
+        }
+
+        /* Ответ Королевы */
+        .bot-entry {
+            font-family: 'Cormorant Garamond', serif;
+            font-style: italic;
+            font-size: 1.9em;       /* Крупный текст */
+            font-weight: 600;       /* Жирный */
+            line-height: 1.5;
+            color: #2b1d0e;         /* Цвет чернил */
+            text-align: justify;
+            display: inline-block;
+            width: 100%;
+        }
+
+        /* Декоративные кавычки-лапки (ИСПРАВЛЕНО: МАЛЕНЬКИЕ И ЧЕРНЫЕ) */
+        .quote-mark {
+            font-family: 'Cinzel Decorative', cursive;
+            font-size: 0.7em;       /* ОЧЕНЬ МАЛЕНЬКИЕ (было 1.2em) */
+            color: #2b1d0e;         /* ЧЕРНЫЕ */
+            vertical-align: baseline;
+            opacity: 1;
+            font-weight: 700;
+        }
+
+        .quote-open {
+            margin-right: 2px;
+        }
+
+        .quote-close {
+            margin-left: 2px;
+        }
+
+        /* Подпись */
+        .signature {
+            display: block;
+            text-align: right;
+            font-family: 'Cinzel Decorative', cursive;
+            font-size: 0.8em;   /* Маленькая */
+            font-weight: 400;   /* Тонкая */
+            color: #8a6d3b;
+            margin-top: 10px;
+            opacity: 0;
+            animation: fadeInSig 1.5s ease-in forwards;
+            animation-delay: 0.5s;
+            letter-spacing: 1px;
+        }
+
+        @keyframes inkReveal {
+            0% { opacity: 0; filter: blur(3px); }
+            100% { opacity: 1; filter: blur(0); }
+        }
+
+        @keyframes fadeInSig {
+            from { opacity: 0; transform: translateY(5px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* --- ПАНЕЛЬ ВВОДА --- */
+        .input-area {
+            padding: 20px;
+            background: rgba(62, 50, 38, 0.1);
+            border-top: 2px solid #8a6d3b;
+            display: flex;
+            gap: 15px;
+            align-items: center;
+        }
+
+        input[type="text"] {
+            flex: 1;
+            padding: 10px;
+            background: transparent;
+            border: none;
+            border-bottom: 1px solid #8a6d3b;
+            color: #2b1d0e;
+            font-family: 'Cinzel Decorative', cursive;
+            font-size: 1.3em;
+            outline: none;
+            text-align: center;
+        }
+        input[type="text"]::placeholder {
+            color: #8a6d3b;
+            font-style: italic;
+            font-family: 'Cormorant Garamond', serif;
+        }
+
+        button {
+            background: transparent;
+            border: 1px solid #3e3226;
+            color: #3e3226;
+            padding: 8px 20px;
+            font-family: 'Cinzel Decorative', cursive;
+            font-size: 1.1em;
+            cursor: pointer;
+            transition: 0.3s;
+        }
+        button:hover {
+            background: #3e3226;
+            color: #e3d5b8;
+        }
+        button:disabled { opacity: 0.5; cursor: not-allowed; }
+
+        .debug-info {
+            font-size: 0.7em;
+            color: #8a6d3b;
+            font-family: monospace;
+            margin-top: 5px;
+            border-top: 1px dashed #8a6d3b;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="scroll-container">
+        <div class="header">ᚠᛖᛞᛁᚲ ᚱᛖᚷᛁᚾᚨ</div>
+
+        <div class="pages" id="messages"></div>
+
+        <div class="input-area">
+            <input type="text" id="userInput" placeholder="Начертай вопрос..." onkeypress="handleKeyPress(event)">
+            <button onclick="sendMessage()" id="sendBtn">Запечатлеть</button>
+        </div>
+    </div>
+
+    <!-- Подключение логики бота -->
+    <script src="https://cdn.jsdelivr.net/npm/az@0.2.3/dist/az.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/onnxruntime-web@1.18.0/dist/ort.min.js"></script>
+    <script src="classifier_model.js"></script>
+    <script src="classifier.js"></script>
+    <script src="tag_mapping.js"></script>
+    <script src="mini_thesaurus.js"></script>
+    <script src="text_data.js"></script>
+    <script src="bot_engine.js"></script>
+
+    <script>
+  // ==========================================
+  // НАСТРОЙКИ И ЗВУК
+  // ==========================================
+  const DEBUG = false;
+  const send_to_form = true;
+  const AGENT_NAME = "VQ_Book_v1.0";
+
+  const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+
+  function playRustle() {
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+
+      const bufferSize = audioCtx.sampleRate * 0.1;
+      const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+      const data = buffer.getChannelData(0);
+
+      for (let i = 0; i < bufferSize; i++) {
+          data[i] = Math.random() * 2 - 1;
+      }
+
+      const noise = audioCtx.createBufferSource();
+      noise.buffer = buffer;
+
+      const gainNode = audioCtx.createGain();
+      gainNode.gain.setValueAtTime(0.05, audioCtx.currentTime);
+      gainNode.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.1);
+
+      const filter = audioCtx.createBiquadFilter();
+      filter.type = 'lowpass';
+      filter.frequency.value = 800;
+
+      noise.connect(filter);
+      filter.connect(gainNode);
+      gainNode.connect(audioCtx.destination);
+
+      noise.start();
+  }
+
+  const GF_URL = "https://docs.google.com/forms/d/e/1FAIpQLSdJgmjh6ozZqYwdQLG4PTXRl7J92fsFwDTkyqHocYod0v894w/formResponse";
+  const GF_ENTRY_ID = "entry.2119901544";
+
+  // ==========================================
+  // ИДЕНТИФИКАЦИЯ ПОЛЬЗОВАТЕЛЯ
+  // ==========================================
+  function getUserId() {
+    let uid = localStorage.getItem('vedic_bot_user_id');
+    if (!uid) {
+        const names = [
+            "Искатель", "Странник", "Мудрец", "Воин",
+            "Хранитель", "Наблюдатель", "Путник", "Жрец",
+            "Звездный", "Лесной", "Речной", "Огненный"
+        ];
+        const randomName = names[Math.floor(Math.random() * names.length)];
+        const randomNumber = Math.floor(Math.random() * 90) + 10;
+        uid = `${randomName}_${randomNumber}`;
+        localStorage.setItem('vedic_bot_user_id', uid);
+    }
+    return uid;
+}
+  const currentUserID = getUserId();
+
+  let isBotTyping = false;
+  let isBotReady = false;
+
+  window.onload = async function() {
+      if (typeof TRAINING_TEXT !== 'undefined') {
+          initBot(TRAINING_TEXT);
+          isBotReady = true;
+
+          // Лог старта сессии
+          sendLogToGoogle('start', {});
+
+          addScrollEntry("Говорящая книга Ведической Королевы приветствует вас!", 'bot-entry');
+
+          document.body.addEventListener('click', () => {
+              if (audioCtx.state === 'suspended') audioCtx.resume();
+          }, { once: true });
+      } else {
+          addScrollEntry("Свиток пуст...", 'bot-entry');
+      }
+  };
+
+  function handleKeyPress(event) {
+      if (event.key === 'Enter') sendMessage();
+  }
+
+  async function sendMessage() {
+      if (!isBotReady || isBotTyping) return;
+
+      const inputField = document.getElementById('userInput');
+      const messageText = inputField.value.trim();
+      if (messageText === "") return;
+
+      addScrollEntry(messageText, 'user-entry');
+      inputField.value = '';
+
+      await addUserToHistory(messageText);
+
+      isBotTyping = true;
+      document.getElementById('sendBtn').disabled = true;
+
+      try {
+          const result = await getBotReplyDebug(messageText);
+          setTimeout(() => {
+              typeScrollMessage(result.text, 'bot-entry', "Из книги Ведической Королевы", messageText, result.debugInfo);
+          }, 800);
+      } catch (e) {
+          console.error(e);
+          addScrollEntry("Чернила высохли...", 'bot-entry');
+          isBotTyping = false;
+          document.getElementById('sendBtn').disabled = false;
+      }
+  }
+
+  function addScrollEntry(text, className, signature = null) {
+      const pagesDiv = document.getElementById('messages');
+      const entryDiv = document.createElement('div');
+      entryDiv.classList.add('entry', className);
+
+      if (className === 'bot-entry' && signature) {
+           entryDiv.innerHTML = `<span class="quote-mark quote-open">„</span>${text}<span class="quote-mark quote-close">“</span><span class="signature">— ${signature}</span>`;
+      } else {
+          entryDiv.textContent = text;
+          entryDiv.style.textAlign = "center";
+          entryDiv.style.fontWeight = "400";
+          entryDiv.style.fontSize = "1.5em";
+          entryDiv.style.marginBottom = "60px";
+          entryDiv.style.color = "#3e3226";
+          entryDiv.style.fontFamily = "'Cinzel Decorative', cursive";
+          entryDiv.style.textShadow = "1px 1px 2px rgba(0,0,0,0.2)";
+      }
+
+      pagesDiv.appendChild(entryDiv);
+      pagesDiv.scrollTop = pagesDiv.scrollHeight;
+  }
+
+  function typeScrollMessage(text, className, signature, originalUserQuery, debugInfo) {
+      const pagesDiv = document.getElementById('messages');
+      const entryDiv = document.createElement('div');
+      entryDiv.classList.add('entry', className);
+      pagesDiv.appendChild(entryDiv);
+
+      const openQuote = document.createElement('span');
+      openQuote.className = 'quote-mark quote-open';
+      openQuote.textContent = '„';
+      entryDiv.appendChild(openQuote);
+
+      let i = 0;
+      const speed = 10;
+
+      function writeChar() {
+          if (i < text.length) {
+              entryDiv.insertAdjacentText('beforeend', text.charAt(i));
+              i++;
+
+              if (i % 2 === 0) playRustle();
+
+              pagesDiv.scrollTop = pagesDiv.scrollHeight;
+              setTimeout(writeChar, speed + Math.random() * 30);
+          } else {
+              const closeQuote = document.createElement('span');
+              closeQuote.className = 'quote-mark quote-close';
+              closeQuote.textContent = '“';
+              entryDiv.appendChild(closeQuote);
+
+              if (signature) {
+                  const sigSpan = document.createElement('span');
+                  sigSpan.className = 'signature';
+                  sigSpan.textContent = `— ${signature}`;
+                  entryDiv.appendChild(sigSpan);
+              }
+
+              if (DEBUG && debugInfo) {
+                  const debugDiv = document.createElement('div');
+                  debugDiv.classList.add('debug-info');
+                  debugDiv.innerHTML = debugInfo;
+                  entryDiv.appendChild(debugDiv);
+              }
+
+              isBotTyping = false;
+              document.getElementById('sendBtn').disabled = false;
+              sendLogToGoogle('pair', {
+                  user: originalUserQuery,
+                  bot: text,
+                  debugInfo: debugInfo
+              });
+          }
+      }
+      writeChar();
+  }
+
+  function sendLogToGoogle(type, dataObj) {
+      if (!send_to_form) return;
+
+      let logText = "";
+      if (type === 'start') {
+          logText = `[START_SESSION] Time: ${new Date().toLocaleString()} | UserID: ${currentUserID} | Agent: ${AGENT_NAME}`;
+      } else if (type === 'pair') {
+          let tagsStr = '';
+          if (dataObj.debugInfo) {
+              const match = dataObj.debugInfo.match(/🏷 Теги запроса: \[([^\]]*)\]/);
+              if (match) tagsStr = ` | Tags: [${match[1]}]`;
+          }
+          logText = `[PAIR] Time: ${new Date().toLocaleString()} | UserID: ${currentUserID} | Agent: ${AGENT_NAME} | User: ${dataObj.user} | Bot: ${dataObj.bot}${tagsStr}`;
+      }
+
+      const formData = new FormData();
+      formData.append(GF_ENTRY_ID, logText);
+      fetch(GF_URL, { method: 'POST', mode: 'no-cors', body: formData }).catch(err => {});
+  }
+</script>
+</body>
+</html>
