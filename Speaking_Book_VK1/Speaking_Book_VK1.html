@@ -231,6 +231,10 @@
   const DEBUG = false;
   const send_to_form = true;
   const AGENT_NAME = "VQ_Book_v1.0";
+  const play_sound = true; // <-- ВКЛЮЧИТЬ ФОНОВУЙ ЗВУК
+  const bgMusic = new Audio("https://nx-pixel.github.io/sound/deep_space_60s.wav");
+  bgMusic.loop = true;
+  bgMusic.volume = 0.3;
 
   const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
 
@@ -290,22 +294,31 @@
   let isBotReady = false;
 
   window.onload = async function() {
-      if (typeof TRAINING_TEXT !== 'undefined') {
-          initBot(TRAINING_TEXT);
-          isBotReady = true;
+    if (typeof TRAINING_TEXT !== 'undefined') {
+        initBot(TRAINING_TEXT);
+        isBotReady = true;
 
-          // Лог старта сессии
-          sendLogToGoogle('start', {});
+        sendLogToGoogle('start', {});
+        addScrollEntry("Говорящая книга Ведической Королевы приветствует вас!", 'bot-entry');
 
-          addScrollEntry("Говорящая книга Ведической Королевы приветствует вас!", 'bot-entry');
-
-          document.body.addEventListener('click', () => {
-              if (audioCtx.state === 'suspended') audioCtx.resume();
-          }, { once: true });
-      } else {
-          addScrollEntry("Свиток пуст...", 'bot-entry');
-      }
-  };
+        // Логика фона
+        if (play_sound) {
+            bgMusic.play().catch(error => {
+                console.log("Автозапуск звука заблокирован. Ждем клика.");
+                document.body.addEventListener('click', () => {
+                    bgMusic.play();
+                }, { once: true });
+            });
+        } else {
+             // Если звук выключен, просто разрешаем аудио контекст для шуршания
+             document.body.addEventListener('click', () => {
+                if (audioCtx.state === 'suspended') audioCtx.resume();
+            }, { once: true });
+        }
+    } else {
+        addScrollEntry("Свиток пуст...", 'bot-entry');
+    }
+};
 
   function handleKeyPress(event) {
       if (event.key === 'Enter') sendMessage();
