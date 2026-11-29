@@ -11,8 +11,7 @@
         body {
             margin: 0;
             padding: 0;
-            background-color: #050505;
-            background-image: radial-gradient(circle at center, #1a1510 0%, #000000 100%);
+            background-color: #000;
             height: 100vh;
             display: flex;
             justify-content: center;
@@ -20,6 +19,194 @@
             font-family: 'Cormorant Garamond', serif;
             color: #dcd0b0;
             overflow: hidden;
+        }
+
+        /* ==========================================
+           ФОН НА ВСЮ СТРАНИЦУ (виден всегда)
+           ========================================== */
+        .bg-blur-global {
+            position: fixed;
+            inset: -8%;
+            background-image: url('https://nx-pixel.github.io/img/Vedic_Queen/Vedic_Queen.png');
+            background-size: cover;
+            background-position: center;
+            filter: blur(40px) brightness(0.5);
+            z-index: -2;
+            pointer-events: none;
+        }
+
+        .bg-sharp-global {
+            position: fixed;
+            inset: 0;
+            background-image: url('https://nx-pixel.github.io/img/Vedic_Queen/Vedic_Queen.png');
+            background-size: contain;
+            background-position: center;
+            background-repeat: no-repeat;
+            -webkit-mask-image: radial-gradient(ellipse 80% 75% at center, #000 60%, transparent 100%);
+            mask-image: radial-gradient(ellipse 80% 75% at center, #000 60%, transparent 100%);
+            z-index: -1;
+            pointer-events: none;
+        }
+
+        /* ==========================================
+           ЗАСТАВКА И МЕНЮ
+           ========================================== */
+        .screen {
+            position: fixed;
+            inset: 0;
+            z-index: 100;
+            display: none;
+            overflow: hidden;
+        }
+        .screen.active { display: block; }
+        body.menu-mode .scroll-container { display: none; }
+
+        /* Затемнение под текстом меню */
+        .menu-block::before {
+            content: "";
+            position: absolute;
+            inset: -30px -40px;
+            background: radial-gradient(ellipse at center, rgba(0,0,0,0.7) 0%, transparent 75%);
+            z-index: -1;
+            pointer-events: none;
+        }
+
+        /* Меню в правом нижнем углу */
+        .menu-block {
+            position: absolute;
+            right: 5vw;
+            bottom: 8vh;
+            text-align: right;
+            z-index: 2;
+        }
+
+        .menu-item {
+            display: block;
+            font-family: 'Cinzel Decorative', cursive;
+            font-size: 1.35em;
+            letter-spacing: 2px;
+            color: #dcd0b0;
+            text-decoration: none;
+            padding: 12px 0;
+            cursor: pointer;
+            transition: color 0.3s, text-shadow 0.3s, transform 0.3s;
+            text-shadow: 0 0 12px rgba(0,0,0,0.9);
+            border: none;
+            background: transparent;
+            width: 100%;
+            text-align: right;
+        }
+        .menu-item:hover {
+            color: #f5e6c0;
+            text-shadow: 0 0 18px rgba(220, 208, 176, 0.6);
+            transform: translateX(-6px);
+        }
+
+        /* Заголовок на внутренних экранах */
+        .screen-title {
+            position: absolute;
+            top: 8vh;
+            left: 0; right: 0;
+            text-align: center;
+            font-family: 'Cinzel Decorative', cursive;
+            font-size: 1.8em;
+            letter-spacing: 4px;
+            color: #dcd0b0;
+            text-shadow: 0 0 15px rgba(0,0,0,0.9);
+            z-index: 2;
+        }
+
+        /* Контент внутренних экранов */
+        .screen-content {
+            position: absolute;
+            top: 22vh;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 90%;
+            max-width: 700px;
+            max-height: 60vh;
+            overflow-y: auto;
+            z-index: 2;
+            text-align: center;
+        }
+        .screen-content::-webkit-scrollbar { width: 6px; }
+        .screen-content::-webkit-scrollbar-thumb { background: #8a6d3b; border-radius: 3px; }
+
+        /* Ссылки посланий */
+        .link-item {
+            display: block;
+            font-family: 'Cormorant Garamond', serif;
+            font-style: italic;
+            font-size: 1.9em;
+            line-height: 1.35;
+            color: #dcd0b0;
+            text-decoration: none;
+            padding: 22px 28px;
+            margin-bottom: 18px;
+            border: 1px solid rgba(138, 109, 59, 0.5);
+            background: rgba(0, 0, 0, 0.45);
+            transition: 0.3s;
+            overflow-wrap: break-word;
+            hyphens: auto;
+        }
+        .link-item:hover {
+            background: rgba(138, 109, 59, 0.25);
+            border-color: #dcd0b0;
+            color: #f5e6c0;
+        }
+
+        /* Переключатель настройки */
+        .setting-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 25px;
+            padding: 20px 25px;
+            border: 1px solid rgba(138, 109, 59, 0.5);
+            background: rgba(0, 0, 0, 0.45);
+            font-family: 'Cinzel Decorative', cursive;
+            font-size: 1.1em;
+            letter-spacing: 1px;
+        }
+
+        .toggle-btn {
+            font-family: 'Cinzel Decorative', cursive;
+            font-size: 1em;
+            padding: 8px 24px;
+            background: transparent;
+            border: 1px solid #8a6d3b;
+            color: #dcd0b0;
+            cursor: pointer;
+            transition: 0.3s;
+            min-width: 110px;
+        }
+        .toggle-btn.on {
+            background: rgba(138, 109, 59, 0.4);
+            border-color: #dcd0b0;
+            color: #f5e6c0;
+        }
+        .toggle-btn:hover { border-color: #f5e6c0; }
+
+        /* Кнопка возврата */
+        .back-btn {
+            position: absolute;
+            left: 5vw;
+            bottom: 8vh;
+            font-family: 'Cinzel Decorative', cursive;
+            font-size: 1.1em;
+            letter-spacing: 2px;
+            background: transparent;
+            border: 1px solid rgba(138, 109, 59, 0.6);
+            color: #dcd0b0;
+            padding: 10px 25px;
+            cursor: pointer;
+            transition: 0.3s;
+            z-index: 3;
+        }
+        .back-btn:hover {
+            background: rgba(138, 109, 59, 0.3);
+            border-color: #dcd0b0;
+            color: #f5e6c0;
         }
 
         /* --- СВИТОК --- */
@@ -61,6 +248,51 @@
             letter-spacing: 4px;
         }
 
+        /* Кнопка выхода в меню внутри свитка (слева вверху) */
+        .to-menu-btn {
+            position: absolute;
+            top: 12px;
+            left: 15px;
+            z-index: 10;
+            font-family: 'Cinzel Decorative', cursive;
+            font-size: 0.75em;
+            letter-spacing: 1px;
+            background: transparent;
+            border: 1px solid rgba(62, 50, 38, 0.4);
+            color: #3e3226;
+            padding: 5px 12px;
+            cursor: pointer;
+            transition: 0.3s;
+        }
+        .to-menu-btn:hover { background: #3e3226; color: #e3d5b8; }
+
+        /* Кнопка музыки внутри свитка (справа вверху) */
+        .chat-music-btn {
+            position: absolute;
+            top: 12px;
+            right: 15px;
+            z-index: 10;
+            font-family: 'Cinzel Decorative', cursive;
+            font-size: 0.75em;
+            letter-spacing: 1px;
+            background: transparent;
+            border: 1px solid rgba(62, 50, 38, 0.4);
+            color: #3e3226;
+            padding: 5px 12px;
+            cursor: pointer;
+            transition: 0.3s;
+        }
+        .chat-music-btn:hover:not(:disabled) { background: #3e3226; color: #e3d5b8; }
+        .chat-music-btn.on {
+            background: rgba(138, 109, 59, 0.25);
+            border-color: #8a6d3b;
+        }
+        .chat-music-btn:disabled {
+            opacity: 0.4;
+            cursor: not-allowed;
+            border-style: dashed;
+        }
+
         /* --- СТРАНИЦЫ --- */
         .pages {
             flex: 1;
@@ -96,40 +328,35 @@
         .bot-entry {
             font-family: 'Cormorant Garamond', serif;
             font-style: italic;
-            font-size: 1.9em;       /* Крупный текст */
-            font-weight: 600;       /* Жирный */
+            font-size: 1.9em;
+            font-weight: 600;
             line-height: 1.5;
-            color: #2b1d0e;         /* Цвет чернил */
+            color: #2b1d0e;
             text-align: justify;
             display: inline-block;
             width: 100%;
         }
 
-        /* Декоративные кавычки-лапки (ИСПРАВЛЕНО: МАЛЕНЬКИЕ И ЧЕРНЫЕ) */
+        /* Декоративные кавычки-лапки */
         .quote-mark {
             font-family: 'Cinzel Decorative', cursive;
-            font-size: 0.7em;       /* ОЧЕНЬ МАЛЕНЬКИЕ (было 1.2em) */
-            color: #2b1d0e;         /* ЧЕРНЫЕ */
+            font-size: 0.7em;
+            color: #2b1d0e;
             vertical-align: baseline;
             opacity: 1;
             font-weight: 700;
         }
 
-        .quote-open {
-            margin-right: 2px;
-        }
-
-        .quote-close {
-            margin-left: 2px;
-        }
+        .quote-open { margin-right: 2px; }
+        .quote-close { margin-left: 2px; }
 
         /* Подпись */
         .signature {
             display: block;
             text-align: right;
             font-family: 'Cinzel Decorative', cursive;
-            font-size: 0.8em;   /* Маленькая */
-            font-weight: 400;   /* Тонкая */
+            font-size: 0.8em;
+            font-weight: 400;
             color: #8a6d3b;
             margin-top: 10px;
             opacity: 0;
@@ -199,11 +426,65 @@
             margin-top: 5px;
             border-top: 1px dashed #8a6d3b;
         }
+
+        /* Адаптив для узких экранов */
+        @media (max-width: 700px) {
+            .menu-item { font-size: 1em; padding: 10px 0; }
+            .menu-block { right: 6vw; bottom: 6vh; }
+            .screen-title { font-size: 1.2em; top: 6vh; }
+            .link-item { font-size: 1.5em; padding: 18px 20px; }
+            .setting-row { font-size: 0.9em; flex-direction: column; gap: 15px; }
+            .chat-music-btn, .to-menu-btn { font-size: 0.65em; padding: 4px 8px; }
+        }
     </style>
 </head>
-<body>
+<body class="menu-mode">
 
+    <!-- ФОН НА ВСЮ СТРАНИЦУ -->
+    <div class="bg-blur-global"></div>
+    <div class="bg-sharp-global"></div>
+
+    <!-- ==========================================
+         ЭКРАН 1: ГЛАВНОЕ МЕНЮ (ЗАСТАВКА)
+         ========================================== -->
+    <div class="screen active" id="screenMenu">
+        <div class="menu-block">
+            <button class="menu-item" onclick="openBook()">ГОВОРЯЩАЯ КНИГА ВЕДИЧЕСКОЙ КОРОЛЕВЫ</button>
+            <button class="menu-item" onclick="showScreen('screenMessages')">ПОСЛАНИЯ ВЕДИЧЕСКОЙ КОРОЛЕВЫ</button>
+            <button class="menu-item" onclick="showScreen('screenSettings')">НАСТРОЙКИ</button>
+        </div>
+    </div>
+
+    <!-- ==========================================
+         ЭКРАН 2: ПОСЛАНИЯ (ССЫЛКИ)
+         ========================================== -->
+         <div class="screen" id="screenMessages">
+             <div class="screen-title">ПОСЛАНИЯ ВЕДИЧЕСКОЙ КОРОЛЕВЫ</div>
+             <div class="screen-content" id="messagesList"></div>
+             <button class="back-btn" onclick="showScreen('screenMenu')">← НАЗАД</button>
+             <button class="toggle-btn messages-music-btn" id="messagesMusicBtn" onclick="toggleMusic()" style="position:absolute; right:5vw; bottom:8vh; z-index:3;">ВКЛ</button>
+         </div>
+
+    <!-- ==========================================
+         ЭКРАН 3: НАСТРОЙКИ
+         ========================================== -->
+    <div class="screen" id="screenSettings">
+        <div class="screen-title">НАСТРОЙКИ</div>
+        <div class="screen-content">
+            <div class="setting-row">
+                <span>МУЗЫКА СФЕР</span>
+                <button class="toggle-btn" id="musicToggle" onclick="toggleMusic()">ВКЛ</button>
+            </div>
+        </div>
+        <button class="back-btn" onclick="showScreen('screenMenu')">← НАЗАД</button>
+    </div>
+
+    <!-- ==========================================
+         СВИТОК (ПРОГРАММА КНИГИ)
+         ========================================== -->
     <div class="scroll-container">
+        <button class="to-menu-btn" onclick="backToMenu()">☰ МЕНЮ</button>
+        <button class="chat-music-btn" id="chatMusicBtn" onclick="toggleChatMusic()" title="Музыка в режиме чтения">♪ ВКЛ</button>
         <div class="header">ᚠᛖᛞᛁᚲ ᚱᛖᚷᛁᚾᚨ</div>
 
         <div class="pages" id="messages"></div>
@@ -231,8 +512,14 @@
   const DEBUG = false;
   const send_to_form = true;
   const AGENT_NAME = "VQ_Book_v1.0";
-  const play_sound = true; // <-- ВКЛЮЧИТЬ ФОНОВУЙ ЗВУК
-  const bgMusic = new Audio("https://nx-pixel.github.io/sound/deep_space_60s.wav");
+
+  // Мастер-настройка музыки (экран НАСТРОЙКИ). По умолчанию ВКЛЮЧЕНА
+  let play_sound = localStorage.getItem('vedic_music_enabled') !== 'false';
+
+  // Локальная настройка музыки для режима чата. По умолчанию ВКЛЮЧЕНА
+  let chatMusicEnabled = localStorage.getItem('vedic_chat_music_enabled') !== 'false';
+
+  const bgMusic = new Audio("https://nx-pixel.github.io/sound/cosmic-glow-6703.mp3");
   bgMusic.loop = true;
   bgMusic.volume = 0.3;
 
@@ -271,6 +558,142 @@
   const GF_ENTRY_ID = "entry.2119901544";
 
   // ==========================================
+  // СПИСОК ПОСЛАНИЙ (ДОБАВЛЯТЬ СЮДА)
+  // ==========================================
+  const MESSAGE_LINKS = [
+      {
+          title: "Первое послание Ведической Королевы",
+          url: "https://vkvideo.ru/video-133678846_456239087"
+      },
+      {
+          title: "Второе послание Ведической Королевы",
+          url: "https://vkvideo.ru/video-133678846_456239100"
+      },
+      {
+          title: "Ведическая Королева как будущая правительница человечества (рассмотрение возможного футуристического сценария)",
+          url: "https://vkvideo.ru/video-133678846_456239101"
+      }
+      // Добавляй новые по образцу:
+      // ,{ title: "Название послания", url: "https://..." }
+  ];
+
+  // ==========================================
+  // НАВИГАЦИЯ ПО ЭКРАНАМ
+  // ==========================================
+  function showScreen(id) {
+      document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+      const target = document.getElementById(id);
+      if (target) target.classList.add('active');
+      document.body.classList.add('menu-mode');
+      updateMusicPlayback();
+  }
+
+  function openBook() {
+      document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+      document.body.classList.remove('menu-mode');
+      updateMusicPlayback();
+      const input = document.getElementById('userInput');
+      if (input) setTimeout(() => input.focus(), 100);
+  }
+
+  function backToMenu() {
+      showScreen('screenMenu');
+  }
+
+  function renderMessageLinks() {
+      const container = document.getElementById('messagesList');
+      container.innerHTML = MESSAGE_LINKS.map(link =>
+          `<a class="link-item" href="${link.url}" target="_blank" rel="noopener noreferrer">${link.title}</a>`
+      ).join('');
+  }
+
+  // ==========================================
+  // УПРАВЛЕНИЕ МУЗЫКОЙ
+  // ==========================================
+
+  // Находимся ли мы в режиме чата (свиток виден)
+  function isInChatMode() {
+      return !document.body.classList.contains('menu-mode');
+  }
+
+  // Единая функция решения: играть или паузить
+  function updateMusicPlayback() {
+      updateMusicButton();
+      updateChatMusicButton();
+
+      // В чате музыка играет только если разрешена и мастер-настройкой, и локальной
+      // В меню — только по мастер-настройке
+      const shouldPlay = isInChatMode()
+          ? (play_sound && chatMusicEnabled)
+          : play_sound;
+
+      if (shouldPlay) {
+          bgMusic.play().catch(() => {
+              // Автозапуск заблокирован — ждём первого клика
+              document.body.addEventListener('click', () => {
+                  const retry = isInChatMode()
+                      ? (play_sound && chatMusicEnabled)
+                      : play_sound;
+                  if (retry) bgMusic.play().catch(() => {});
+              }, { once: true });
+          });
+      } else {
+          bgMusic.pause();
+      }
+  }
+
+  // Кнопка в экране НАСТРОЙКИ
+  // Кнопка в экране НАСТРОЙКИ и экране ПОСЛАНИЙ
+  function updateMusicButton() {
+      const settingsBtn = document.getElementById('musicToggle');
+      if (settingsBtn) {
+          settingsBtn.textContent = play_sound ? 'ВКЛ' : 'ВЫКЛ';
+          settingsBtn.classList.toggle('on', play_sound);
+      }
+      const messagesBtn = document.getElementById('messagesMusicBtn');
+      if (messagesBtn) {
+          messagesBtn.textContent = play_sound ? '♪ ВКЛ' : '♪ ВЫКЛ';
+          messagesBtn.classList.toggle('on', play_sound);
+      }
+  }
+
+  // Кнопка в свитке
+  function updateChatMusicButton() {
+      const btn = document.getElementById('chatMusicBtn');
+      if (!btn) return;
+
+      if (!play_sound) {
+          // Мастер-настройка выключена — кнопка заблокирована
+          btn.disabled = true;
+          btn.textContent = '♪ ВЫКЛ';
+          btn.classList.remove('on');
+          btn.title = 'Музыка отключена в настройках главного меню';
+      } else {
+          btn.disabled = false;
+          btn.textContent = chatMusicEnabled ? '♪ ВКЛ' : '♪ ВЫКЛ';
+          btn.classList.toggle('on', chatMusicEnabled);
+          btn.title = chatMusicEnabled
+              ? 'Отключить музыку в режиме чтения'
+              : 'Включить музыку в режиме чтения';
+      }
+  }
+
+  // Переключатель в экране НАСТРОЙКИ (мастер)
+  function toggleMusic() {
+      play_sound = !play_sound;
+      localStorage.setItem('vedic_music_enabled', play_sound ? 'true' : 'false');
+      updateMusicPlayback();
+  }
+
+  // Переключатель в свитке (локальный, только для чата)
+  function toggleChatMusic() {
+      if (!play_sound) return; // заблокировано мастер-настройкой
+      chatMusicEnabled = !chatMusicEnabled;
+      localStorage.setItem('vedic_chat_music_enabled', chatMusicEnabled ? 'true' : 'false');
+      updateMusicPlayback();
+  }
+
+  // ==========================================
   // ИДЕНТИФИКАЦИЯ ПОЛЬЗОВАТЕЛЯ
   // ==========================================
   function getUserId() {
@@ -294,6 +717,11 @@
   let isBotReady = false;
 
   window.onload = async function() {
+    // Рендерим список посланий и состояние переключателей
+    renderMessageLinks();
+    updateMusicButton();
+    updateChatMusicButton();
+
     if (typeof TRAINING_TEXT !== 'undefined') {
         initBot(TRAINING_TEXT);
         isBotReady = true;
@@ -301,20 +729,13 @@
         sendLogToGoogle('start', {});
         addScrollEntry("Говорящая книга Ведической Королевы приветствует вас!", 'bot-entry');
 
-        // Логика фона
-        if (play_sound) {
-            bgMusic.play().catch(error => {
-                console.log("Автозапуск звука заблокирован. Ждем клика.");
-                document.body.addEventListener('click', () => {
-                    bgMusic.play();
-                }, { once: true });
-            });
-        } else {
-             // Если звук выключен, просто разрешаем аудио контекст для шуршания
-             document.body.addEventListener('click', () => {
-                if (audioCtx.state === 'suspended') audioCtx.resume();
-            }, { once: true });
-        }
+        // Запуск музыки согласно настройкам
+        updateMusicPlayback();
+
+        // Разрешаем аудио-контекст для шуршания по первому клику
+        document.body.addEventListener('click', () => {
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+        }, { once: true });
     } else {
         addScrollEntry("Свиток пуст...", 'bot-entry');
     }
