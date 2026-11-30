@@ -37,7 +37,7 @@ const MEMORY_CONFIG = {
     max_used_phrases: 50
 };
 
-const MARKOV_ORDER = 3;
+const MARKOV_ORDER = 2;
 
 let classifierReadyPromise = null;
 
@@ -608,7 +608,7 @@ globalThis.getBotReplyDebug = async function(userText) {
     let response = bot.generate(startKey, 60);
 
     response = clearTails(response);
-    response = restorePunctuation(response);
+    // response = restorePunctuation(response);
 
     const normalizedResponse = normalizeText(response);
     if (usedResponsesHistory.includes(normalizedResponse)) {
