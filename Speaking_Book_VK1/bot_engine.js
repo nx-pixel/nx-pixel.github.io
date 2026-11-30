@@ -10,7 +10,7 @@ const MAX_HISTORY_STEPS = 50;
 let usedResponsesHistory = [];
 let taggedSentences = [];
 
-// НОВОЕ: Карта соответствия слов и тегов (Теговые паспорта)
+// Карта соответствия слов и тегов (Теговые паспорта)
 let wordTagMap = {};
 
 // Базы для реставрации пунктуации и очистки хвостов
@@ -72,66 +72,46 @@ function ensureClassifierReady() {
 }
 
 // ==========================================
-// ДВИЖОК МАРКОВА (С СЕМАНТИЧЕСКИМ ВЕСОМ)
-// ==========================================
-
-// ==========================================
 // ДВИЖОК МАРКОВА (ДИНАМИЧЕСКИЙ)
 // ==========================================
 
 class MarkovChain {
     constructor(order = 3) {
         this.order = order;
-        this.chain = {}; // Здесь будет храниться текущая временная цепь
+        this.chain = {};
     }
 
+    trainOnSentences(sentencesArray) {
+        this.chain = {};
 
-    // НОВЫЙ МЕТОД: Обучение на объединенном тексте
-trainOnSentences(sentencesArray) {
-    this.chain = {}; // Очищаем старую цепь
+        let rawText = sentencesArray.join(" ");
+        const cleanText = rawText.replace(/#[a-z_]+/g, "")
+                                 .replace(/[.,\/#!$%\^&\*;:{}=\-_`~()—–−«»""''…]/g, "");
+        const words = cleanText.toLowerCase().split(/\s+/).filter(w => w.length > 0);
 
-    // 1. Складываем все предложения в один большой текст через пробел
-    let rawText = sentencesArray.join(" ");
-
-    // 2. Очищаем весь текст сразу (убираем теги и спецсимволы)
-    const cleanText = rawText.replace(/#[a-z_]+/g, "")
-                             .replace(/[.,\/#!$%\^&\*;:{}=\-_`~()—–−«»""''…]/g, "");
-
-    // 3. Разбиваем на слова
-    const words = cleanText.toLowerCase().split(/\s+/).filter(w => w.length > 0);
-
-    if (words.length <= this.order) {
-        log(`[MARKOV] Слишком мало данных для обучения (${words.length} слов).`);
-        return;
-    }
-
-    // 4. Обучаем цепь
-    for (let i = 0; i < words.length - this.order; i++) {
-        const key = words.slice(i, i + this.order).join(" ");
-        const nextWord = words[i + this.order];
-
-        if (!this.chain[key]) {
-            this.chain[key] = [];
+        if (words.length <= this.order) {
+            log(`[MARKOV] Слишком мало данных для обучения (${words.length} слов).`);
+            return;
         }
-        this.chain[key].push(nextWord);
-    }
 
-    log(`[MARKOV] Временная цепь обучена на ${words.length} словах.`);
-}
+        for (let i = 0; i < words.length - this.order; i++) {
+            const key = words.slice(i, i + this.order).join(" ");
+            const nextWord = words[i + this.order];
+            if (!this.chain[key]) this.chain[key] = [];
+            this.chain[key].push(nextWord);
+        }
+
+        log(`[MARKOV] Временная цепь обучена на ${words.length} словах.`);
+    }
 
     generate(startWords = null, maxLength = 50) {
         let keys = Object.keys(this.chain);
         if (keys.length === 0) return "Мои мысли рассеяны...";
 
-        let currentKey;
-
-        // Пытаемся начать с затравки, если она есть в цепи
-        if (startWords && this.chain[startWords]) {
-            currentKey = startWords;
-        } else {
-            // Если затравки нет или она не подходит, берем случайный ключ
-            currentKey = keys[Math.floor(Math.random() * keys.length)];
-        }
+        // Затравка проверяется на наличие в цепи; если нет — случайный ключ
+        let currentKey = (startWords && this.chain[startWords])
+            ? startWords
+            : keys[Math.floor(Math.random() * keys.length)];
 
         let result = currentKey.split(" ");
 
@@ -139,19 +119,16 @@ trainOnSentences(sentencesArray) {
             const possibleNext = this.chain[currentKey];
             if (!possibleNext || possibleNext.length === 0) break;
 
-            // Простой случайный выбор (так как мы уже отфильтровали текст по тегам)
             const nextWord = possibleNext[Math.floor(Math.random() * possibleNext.length)];
             result.push(nextWord);
 
             const newKeyArray = result.slice(result.length - this.order, result.length);
             currentKey = newKeyArray.join(" ");
 
-            // Остановка на знаке препинания (если он вдруг просочился) или по длине
             if (nextWord.endsWith(".") || nextWord.endsWith("!") || nextWord.endsWith("?")) break;
         }
 
         let sentence = result.join(" ");
-        // Делаем первую букву заглавной
         return sentence.charAt(0).toUpperCase() + sentence.slice(1);
     }
 }
@@ -162,13 +139,9 @@ function getSentencesByTags(activeTags) {
     if (!activeTags || activeTags.length === 0) return [];
 
     let pool = [];
-
     for (let item of taggedSentences) {
-        // Проверяем, есть ли хоть одно пересечение тегов
         const hasIntersection = item.tags.some(tag => activeTags.includes(tag));
-        if (hasIntersection) {
-            pool.push(item.text);
-        }
+        if (hasIntersection) pool.push(item.text);
     }
 
     log(`[CONTEXT] Найдено ${pool.length} фраз для тегов: [${activeTags.join(', ')}]`);
@@ -326,7 +299,7 @@ function getLemma(word) {
 }
 
 // ==========================================
-// ДЕТЕКТОР ТЕГОВ (НА БАЗЕ НЕЙРОСЕТИ + FALLBACK)
+// ДЕТЕКТОР ТЕГОВ (НЕЙРОСЕТЬ + FALLBACK)
 // ==========================================
 
 async function detect_tags_from_query(text) {
@@ -339,14 +312,13 @@ async function detect_tags_from_query(text) {
             if (predictions.length > 0) {
                 const tags = predictions.map(p => p.tag);
                 log(`[ML] Теги через нейросеть: [${tags.join(', ')}] для "${text}"`);
-                return predictions; // ← возвращаем [{tag, score}, ...], а не строки
+                return predictions;
             }
         } catch (e) { console.error("[ML] Ошибка инференса:", e); }
     } else {
         log(`[ML] Классификатор недоступен`);
     }
 
-    // Fallback на правила — возвращаем с единичным скором
     if (typeof TAG_MAPPING === 'undefined') return [];
     const lowerText = text.toLowerCase();
     let foundTags = new Set();
@@ -424,37 +396,31 @@ function buildTaggedBase(text) {
     log(`[LOG] База тегов загружена: ${taggedSentences.length} фраз.`);
 }
 
-// НОВАЯ ФУНКЦИЯ: Построение карты тегов для слов
 function buildWordTagMap(text) {
-    wordTagMap = {}; // Очищаем перед построением
+    wordTagMap = {};
     const lines = text.split('\n');
 
     for (let line of lines) {
         line = line.trim();
         if (!line || !line.includes('#')) continue;
 
-        // Извлекаем теги из строки
         const tagPart = line.split('#').slice(1).join(' ');
         const rawTags = tagPart.split(/[\s,]+/);
         const lineTags = rawTags.map(t => t.trim().toLowerCase()).filter(t => /^[a-z_]+$/.test(t));
-
         if (lineTags.length === 0) continue;
 
-        // Извлекаем слова из текстовой части (до первого #)
         const textPart = line.split('#')[0];
         const words = textPart.toLowerCase()
             .replace(/[.,\/#!$%\^&\*;:{}=\-_`~()—–−«»""''…]/g, "")
             .split(/\s+/)
             .filter(w => w.length > 0);
 
-        // Присваиваем теги словам
         for (let word of words) {
             if (!wordTagMap[word]) wordTagMap[word] = new Set();
             lineTags.forEach(tag => wordTagMap[word].add(tag));
         }
     }
 
-    // Преобразуем Sets в Arrays для удобства
     for (let word in wordTagMap) {
         wordTagMap[word] = Array.from(wordTagMap[word]);
     }
@@ -462,12 +428,19 @@ function buildWordTagMap(text) {
     log(`[WORD_MAP] Построена карта тегов для ${Object.keys(wordTagMap).length} уникальных слов.`);
 }
 
-function find_best_response_impl(userText, history, queryTags) {
+// ==========================================
+// ПОИСК ЛУЧШЕГО ОТВЕТА (ПРАВКА 1: веса по скорам)
+// (ПРАВКА 2: сохранение порядка — голова не перемешивается)
+// ==========================================
+
+function find_best_response_impl(userText, history, queryTagObjects) {
     const historyWeights = calculate_context_weights(history);
     const finalWeights = { ...historyWeights };
-    queryTags.forEach(tag => {
-        if (!finalWeights[tag]) finalWeights[tag] = 0;
-        finalWeights[tag] += 2.0;
+
+    // Вес пропорционален скору классификатора
+    queryTagObjects.forEach(t => {
+        if (!finalWeights[t.tag]) finalWeights[t.tag] = 0;
+        finalWeights[t.tag] += 2.0 * t.score;
     });
 
     let allCandidates = [];
@@ -484,6 +457,7 @@ function find_best_response_impl(userText, history, queryTags) {
     });
 
     if (allCandidates.length === 0) return null;
+
     const threshold = maxScore * MEMORY_CONFIG.kf;
     let viablePool = [];
     for (let c of allCandidates) {
@@ -501,7 +475,14 @@ function find_best_response_impl(userText, history, queryTags) {
     let poolSize = Math.floor(Math.random() * (MEMORY_CONFIG.max_pool_size - MEMORY_CONFIG.min_pool_size + 1)) + MEMORY_CONFIG.min_pool_size;
     if (poolSize > viablePool.length) poolSize = viablePool.length;
     let shortList = viablePool.slice(0, poolSize);
-    if (MEMORY_CONFIG.shuffle_enabled && shortList.length > 1) shortList.sort(() => Math.random() - 0.5);
+
+    // Перемешиваем ТОЛЬКО хвост, первая фраза всегда самая релевантная
+    if (MEMORY_CONFIG.shuffle_enabled && shortList.length > 2) {
+        const head = shortList[0];
+        const tail = shortList.slice(1);
+        tail.sort(() => Math.random() - 0.5);
+        shortList = [head, ...tail];
+    }
 
     if (shortList.length > 0) {
         const mainPhrase = shortList[0].text;
@@ -517,13 +498,13 @@ function find_best_response_impl(userText, history, queryTags) {
     return anchorParts.join(" ");
 }
 
-function findMarkovKey(anchorText, queryTagObjects) {
-    if (!anchorText || !queryTagObjects || queryTagObjects.length === 0) return null;
+// ==========================================
+// ПОИСК ЗАТРАВКИ (ПРАВКА 3: поиск по всему корпусу)
+// (ПРАВКА 4: проверка ключа на наличие в цепи)
+// ==========================================
 
-    const sentences = anchorText.split(/[.!?]+/)
-                                .map(s => s.trim())
-                                .filter(s => s.length > 0);
-    if (sentences.length === 0) return null;
+function findMarkovKey(anchorText, queryTagObjects) {
+    if (!queryTagObjects || queryTagObjects.length === 0) return null;
 
     function deepClean(text) {
         return text.toLowerCase()
@@ -533,7 +514,19 @@ function findMarkovKey(anchorText, queryTagObjects) {
                    .trim();
     }
 
-    // Предварительно строим индекс: cleanText → Set тегов
+    function toKey(sentence) {
+        const words = sentence.toLowerCase()
+            .replace(/[^а-яёa-z0-9\s]/g, "")
+            .split(/\s+/)
+            .filter(w => w.length > 0);
+        if (words.length === 0) return null;
+        return words.slice(0, MARKOV_ORDER).join(" ");
+    }
+
+    const anchorSentences = (anchorText || "").split(/[.!?]+/)
+        .map(s => s.trim()).filter(s => s.length > 0);
+
+    // Индекс базы: чистый текст → Set тегов
     const baseIndex = new Map();
     for (const item of taggedSentences) {
         const key = deepClean(item.text);
@@ -541,32 +534,32 @@ function findMarkovKey(anchorText, queryTagObjects) {
         for (const tag of item.tags) baseIndex.get(key).add(tag);
     }
 
-    // Ищем предложение якоря, соответствующее самому релевантному тегу
+    // Для каждого тега по убыванию скора
     for (const tagObj of queryTagObjects) {
-        for (const sentence of sentences) {
-            const normSentence = deepClean(sentence);
-            if (!normSentence) continue;
-
-            const tagsForSentence = baseIndex.get(normSentence);
-            if (tagsForSentence && tagsForSentence.has(tagObj.tag)) {
-                // Нашли совпадение для самого релевантного тега — возвращаем сразу
-                const words = sentence.toLowerCase()
-                    .replace(/[^а-яёa-z0-9\s]/g, "")
-                    .split(/\s+/)
-                    .filter(w => w.length > 0);
-                if (words.length === 0) return null;
-                return words.slice(0, MARKOV_ORDER).join(" ");
+        // Сначала ищем в якоре
+        for (const sentence of anchorSentences) {
+            const tags = baseIndex.get(deepClean(sentence));
+            if (tags && tags.has(tagObj.tag)) {
+                const key = toKey(sentence);
+                if (key && bot.chain[key]) return key;
             }
+        }
+        // Если в якоре нет — берём любую фразу этого тега из базы
+        const candidates = taggedSentences.filter(item => item.tags.includes(tagObj.tag));
+        // Перемешиваем, чтобы не начинать всегда с одного и того же
+        for (let i = candidates.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [candidates[i], candidates[j]] = [candidates[j], candidates[i]];
+        }
+        for (const item of candidates) {
+            const key = toKey(item.text);
+            if (key && bot.chain[key]) return key;
         }
     }
 
-    // Fallback: первое предложение из якоря
-    const fallbackWords = sentences[0].toLowerCase()
-        .replace(/[^а-яёa-z0-9\s]/g, "")
-        .split(/\s+/)
-        .filter(w => w.length > 0);
-    if (fallbackWords.length === 0) return null;
-    return fallbackWords.slice(0, MARKOV_ORDER).join(" ");
+    // Fallback: случайный ключ из цепи (гарантированно валидный)
+    const keys = Object.keys(bot.chain);
+    return keys.length ? keys[Math.floor(Math.random() * keys.length)] : null;
 }
 
 // ==========================================
@@ -591,12 +584,12 @@ globalThis.getBotReplyDebug = async function(userText) {
         return { text: "Я — Ведическая Королева. Я пришла принести гармонию и законы Прави.", debugInfo: null };
     }
 
-
     const queryTagObjects = await detect_tags_from_query(userText);
-    const queryTags = queryTagObjects.map(t => t.tag);  // плоский массив для совместимости
+    const queryTags = queryTagObjects.map(t => t.tag);
     let debugLog = `🏷 Теги запроса: [${queryTagObjects.map(t => `${t.tag}(${t.score.toFixed(2)})`).join(', ')}]\n`;
 
-    const anchor = find_best_response_impl(userText, replyHistory, queryTags);
+    // Передаём объекты со скорами вместо плоского массива
+    const anchor = find_best_response_impl(userText, replyHistory, queryTagObjects);
     if (!anchor) {
         return { text: "Мои мысли требуют тишины...", debugInfo: debugLog + "❌ Ответ не найден" };
     }
@@ -608,19 +601,11 @@ globalThis.getBotReplyDebug = async function(userText) {
 
     bot.trainOnSentences(contextSentences);
 
-    // ← Передаём объекты со скорами, а не плоский массив
     let startKey = findMarkovKey(anchor, queryTagObjects);
 
+    debugLog += `🔑 Затравка: [${startKey || 'случайная'}]\n`;
 
-    // debugLog += `Затравка:`;
-    // debugLog += startKey;
-    // debugLog += "\n"
-
-    // ПЕРЕДАЕМ ТЕГИ В МАРКОВА
     let response = bot.generate(startKey, 60);
-
-    // debugLog += `response:`;
-    // debugLog += response
 
     response = clearTails(response);
     response = restorePunctuation(response);
@@ -642,9 +627,8 @@ globalThis.getBotReply = async function(text) {
 globalThis.addUserToHistory = async function(text) { await addToHistory('user', text); };
 
 globalThis.initBot = function(text) {
-    // bot.train(text);
     buildAllBases(text);
     buildTaggedBase(text);
-    buildWordTagMap(text); // НОВОЕ: Строим карту тегов
+    buildWordTagMap(text);
     return "OK";
 };
