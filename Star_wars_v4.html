@@ -380,20 +380,149 @@
         function drawKeplerOrbit(cx,cy,sc,rVec){const el=stateToElements(rVec,shipVelocity);if(!el){const px=cx+mx(rVec)*sc,py=cy+my(rVec)*sc;oX.save();oX.beginPath();oX.moveTo(px,py);oX.lineTo(cx,cy);oX.strokeStyle='rgba(255,80,80,0.85)';oX.lineWidth=2;oX.setLineDash([4,4]);oX.stroke();oX.restore();drawPlayerDot(px,py);return;}const{e,a,eDir,qDir,p}=el;const pts=[];if(e<1&&a>0){for(let i=0;i<=160;i++){const nu=(i/160)*TWO_PI,rN=p/(1+e*Math.cos(nu));if(rN>0&&rN<1e6)pts.push([rN*Math.cos(nu),rN*Math.sin(nu)]);}}else{const rMax=DS_R*6,cosNuMax=(p/rMax-1)/Math.max(e,1e-9);let nuMax=cosNuMax>=1?0:cosNuMax<=-1?Math.PI:Math.acos(cosNuMax);nuMax=Math.min(nuMax,Math.PI*0.95);for(let i=0;i<=160;i++){const nu=-nuMax+(i/160)*(2*nuMax),rN=p/(1+e*Math.cos(nu));if(rN>0&&rN<1e6&&isFinite(rN))pts.push([rN*Math.cos(nu),rN*Math.sin(nu)]);}}if(pts.length>1){oX.save();oX.beginPath();for(let i=0;i<pts.length;i++){const px=cx+pts[i][0]*sc,py=cy+pts[i][1]*sc;i===0?oX.moveTo(px,py):oX.lineTo(px,py);}const closed=e<1&&a>0;oX.strokeStyle=closed?'rgba(204,136,255,0.9)':'rgba(255,100,100,0.9)';oX.lineWidth=2;oX.shadowColor=closed?'rgba(204,136,255,0.6)':'rgba(255,100,100,0.6)';oX.shadowBlur=6;oX.stroke();oX.restore();}const periR=p/(1+e);oX.beginPath();oX.arc(cx+periR*sc,cy,2.5,0,TWO_PI);oX.fillStyle=periR<DS_R?'rgba(255,60,60,0.95)':'rgba(255,220,120,0.9)';oX.fill();if(e<1&&a>0){const apoR=p/(1-e);oX.beginPath();oX.arc(cx-apoR*sc,cy,2.5,0,TWO_PI);oX.fillStyle='rgba(160,200,255,0.8)';oX.fill();}drawPlayerDot(cx+rVec.dot(eDir)*sc,cy+rVec.dot(qDir)*sc);}
         function drawOrbitMap(){const w=OMS,h=OMS;oX.clearRect(0,0,w,h);const rv=new THREE.Vector3().subVectors(camera.position,DS_POS),dd=rv.length(),cx=w/2,cy=h/2,sc=(w/2)/(DS_R*4.5);const dr=Math.max(4,DS_R*sc);oX.beginPath();oX.arc(cx,cy,dr,0,TWO_PI);oX.fillStyle='rgba(119,136,153,0.7)';oX.fill();if(dd>DS_MARKER_THRESHOLD){const gt=0.45+0.55*Math.min(1,(dd-DS_MARKER_THRESHOLD)/900);oX.strokeStyle=`rgba(255,136,0,${0.4+gt*0.6})`;oX.lineWidth=2+gt*2;oX.shadowColor='rgba(255,136,0,0.8)';oX.shadowBlur=8+gt*10;}else{oX.strokeStyle='rgba(170,187,204,0.8)';oX.lineWidth=1.5;oX.shadowBlur=0;}oX.stroke();oX.shadowBlur=0;drawRobotOrbits(cx,cy,sc);drawKeplerOrbit(cx,cy,sc,rv);fleet.forEach(en=>{if(!en.userData.alive||en.userData.type==='robot')return;oX.beginPath();oX.arc(cx+(en.position.x-DS_POS.x)*sc,cy+(en.position.z-DS_POS.z)*sc,en.userData.type==='destroyer'?4:en.userData.type==='interceptor'?3:2,0,TWO_PI);oX.fillStyle='rgba(255,51,51,0.9)';oX.shadowColor='rgba(255,51,51,0.6)';oX.shadowBlur=4;oX.fill();oX.shadowBlur=0;});robots.forEach(r=>{if(!r.userData.alive)return;oX.beginPath();oX.arc(cx+mx(r.mesh.position)*sc,cy+my(r.mesh.position)*sc,2.5,0,TWO_PI);oX.fillStyle='rgba(255,150,0,0.95)';oX.shadowColor='rgba(255,150,0,0.7)';oX.shadowBlur=5;oX.fill();oX.shadowBlur=0;});surfaceTurrets.forEach(t=>{if(!t.alive)return;const wp=new THREE.Vector3();t.mesh.getWorldPosition(wp);oX.beginPath();oX.arc(cx+(wp.x-DS_POS.x)*sc,cy+(wp.z-DS_POS.z)*sc,2,0,TWO_PI);oX.fillStyle='rgba(255,136,0,0.85)';oX.fill();});}
 
+
+
+
         // HUD маркеры
         const hudC=document.getElementById('hudCanvas'),hudX=hudC.getContext('2d');let hudW=innerWidth,hudH=innerHeight;
         function resizeHud(){hudW=innerWidth;hudH=innerHeight;hudC.width=hudW*odpr;hudC.height=hudH*odpr;hudC.style.width=hudW+'px';hudC.style.height=hudH+'px';hudX.setTransform(odpr,0,0,odpr,0,0);}
         resizeHud();
         const _pv=new THREE.Vector3();
         function proj(wp){_pv.copy(wp).project(camera);if(_pv.z>1||_pv.z<-1)return null;return{x:(_pv.x*0.5+0.5)*hudW,y:(-_pv.y*0.5+0.5)*hudH};}
-        function drawCorners(x,y,sz,col,th,len=0.35){const h=sz/2,ar=sz*len;hudX.strokeStyle=col;hudX.lineWidth=th;hudX.shadowColor=col;hudX.shadowBlur=4;hudX.beginPath();hudX.moveTo(x-h,y-h+ar);hudX.lineTo(x-h,y-h);hudX.lineTo(x-h+ar,y-h);hudX.stroke();hudX.beginPath();hudX.moveTo(x+h-ar,y-h);hudX.lineTo(x+h,y-h);hudX.lineTo(x+h,y-h+ar);hudX.stroke();hudX.beginPath();hudX.moveTo(x-h,y+h-ar);hudX.lineTo(x-h,y+h);hudX.lineTo(x-h+ar,y+h);hudX.stroke();hudX.beginPath();hudX.moveTo(x+h-ar,y+h);hudX.lineTo(x+h,y+h);hudX.lineTo(x+h,y+h-ar);hudX.stroke();hudX.shadowBlur=0;}
-        function drawDistLabel(x,y,sz,dist,col,fs=16){const txt=`${Math.round(dist)} m`;hudX.font=`bold ${fs}px monospace`;hudX.textAlign='center';hudX.textBaseline='top';const ty=y+sz/2+6;const mt=hudX.measureText(txt);const bx=mt.width+10,bh=fs+4;hudX.fillStyle='rgba(0,0,0,0.55)';hudX.fillRect(x-bx/2,ty-2,bx,bh);hudX.fillStyle=col;hudX.shadowColor=col;hudX.shadowBlur=6;hudX.fillText(txt,x,ty);hudX.shadowBlur=0;hudX.textBaseline='alphabetic';}
-        function drawClipped(x,y,sz,col,th,len=0.22){const h=sz/2,ar=Math.min(sz*len,60),mg=8;const L=Math.max(mg,x-h),R=Math.min(hudW-mg,x+h),T=Math.max(mg,y-h),B=Math.min(hudH-mg,y+h);if(R-L<4||B-T<4)return;hudX.strokeStyle=col;hudX.lineWidth=th;hudX.shadowColor=col;hudX.shadowBlur=6;hudX.beginPath();hudX.moveTo(L,T+ar);hudX.lineTo(L,T);hudX.lineTo(L+ar,T);hudX.stroke();hudX.beginPath();hudX.moveTo(R-ar,T);hudX.lineTo(R,T);hudX.lineTo(R,T+ar);hudX.stroke();hudX.beginPath();hudX.moveTo(L,B-ar);hudX.lineTo(L,B);hudX.lineTo(L+ar,B);hudX.stroke();hudX.beginPath();hudX.moveTo(R-ar,B);hudX.lineTo(R,B);hudX.lineTo(R,B-ar);hudX.stroke();hudX.shadowBlur=0;}
+
+        // Проверка: не перекрыта ли цель Звездой Смерти (луч от камеры до цели)
+                // Уникальные имена, чтобы не пересекаться с другими переменными файла
+        const _occRayToTarget=new THREE.Vector3(),_occRayDir=new THREE.Vector3(),_occClosestPt=new THREE.Vector3(),_occCamToDS=new THREE.Vector3();
+        function isOccludedByDS(worldPos){
+            _occRayToTarget.subVectors(worldPos,camera.position);
+            const len=_occRayToTarget.length();
+            if(len<0.001) return false;
+            _occRayDir.copy(_occRayToTarget).divideScalar(len);
+            _occCamToDS.subVectors(DS_POS,camera.position);
+            const t=_occCamToDS.dot(_occRayDir);
+            _occClosestPt.copy(camera.position).addScaledVector(_occRayDir,t);
+            const distToCenter=_occClosestPt.distanceTo(DS_POS);
+            if(distToCenter<DS_R && t>0 && t<len) return true;
+            return false;
+        }
+
+        // Альфа-множитель по расстоянию: 1 до 500, линейно → 0 к maxDist
+        function distanceAlpha(dist,maxDist){
+            if(dist<=500) return 1;
+            if(dist>=maxDist) return 0;
+            return 1-(dist-500)/(maxDist-500);
+        }
+
+        // Уголки с прозрачностью
+        function drawCorners(x,y,sz,col,th,len=0.35,alpha=1){
+            if(alpha<=0.01) return;
+            const h=sz/2,ar=sz*len;
+            hudX.save();
+            hudX.globalAlpha=alpha;
+            hudX.strokeStyle=col;
+            hudX.lineWidth=th;
+            hudX.shadowColor=col;
+            hudX.shadowBlur=4;
+            hudX.beginPath();hudX.moveTo(x-h,y-h+ar);hudX.lineTo(x-h,y-h);hudX.lineTo(x-h+ar,y-h);hudX.stroke();
+            hudX.beginPath();hudX.moveTo(x+h-ar,y-h);hudX.lineTo(x+h,y-h);hudX.lineTo(x+h,y-h+ar);hudX.stroke();
+            hudX.beginPath();hudX.moveTo(x-h,y+h-ar);hudX.lineTo(x-h,y+h);hudX.lineTo(x-h+ar,y+h);hudX.stroke();
+            hudX.beginPath();hudX.moveTo(x+h-ar,y+h);hudX.lineTo(x+h,y+h);hudX.lineTo(x+h,y+h-ar);hudX.stroke();
+            hudX.restore();
+        }
+
+        // Метка дистанции с прозрачностью
+        function drawDistLabel(x,y,sz,dist,col,fs=16,alpha=1){
+            if(alpha<=0.01) return;
+            const txt=`${Math.round(dist)} m`;
+            hudX.save();
+            hudX.globalAlpha=alpha;
+            hudX.font=`bold ${fs}px monospace`;
+            hudX.textAlign='center';
+            hudX.textBaseline='top';
+            const ty=y+sz/2+6;
+            const mt=hudX.measureText(txt);
+            const bx=mt.width+10,bh=fs+4;
+            hudX.fillStyle='rgba(0,0,0,0.55)';
+            hudX.fillRect(x-bx/2,ty-2,bx,bh);
+            hudX.fillStyle=col;
+            hudX.shadowColor=col;
+            hudX.shadowBlur=6;
+            hudX.fillText(txt,x,ty);
+            hudX.restore();
+            hudX.textBaseline='alphabetic';
+        }
+
+        // Обрезанные уголки с прозрачностью
+        function drawClipped(x,y,sz,col,th,len=0.22,alpha=1){
+            if(alpha<=0.01) return;
+            const h=sz/2,ar=Math.min(sz*len,60),mg=8;
+            const L=Math.max(mg,x-h),R=Math.min(hudW-mg,x+h),T=Math.max(mg,y-h),B=Math.min(hudH-mg,y+h);
+            if(R-L<4||B-T<4)return;
+            hudX.save();
+            hudX.globalAlpha=alpha;
+            hudX.strokeStyle=col;
+            hudX.lineWidth=th;
+            hudX.shadowColor=col;
+            hudX.shadowBlur=6;
+            hudX.beginPath();hudX.moveTo(L,T+ar);hudX.lineTo(L,T);hudX.lineTo(L+ar,T);hudX.stroke();
+            hudX.beginPath();hudX.moveTo(R-ar,T);hudX.lineTo(R,T);hudX.lineTo(R,T+ar);hudX.stroke();
+            hudX.beginPath();hudX.moveTo(L,B-ar);hudX.lineTo(L,B);hudX.lineTo(L+ar,B);hudX.stroke();
+            hudX.beginPath();hudX.moveTo(R-ar,B);hudX.lineTo(R,B);hudX.lineTo(R,B-ar);hudX.stroke();
+            hudX.restore();
+        }
         const _dsEV=new THREE.Vector3();
-        function drawDSMarker(){const dist=camera.position.distanceTo(DS_POS);if(dist<=DS_MARKER_THRESHOLD)return;const t=Math.min(1,(dist-DS_MARKER_THRESHOLD)/900),al=0.55+0.45*t,col=`rgba(255,136,0,${al.toFixed(3)})`;;_dsEV.copy(DS_POS);const sp=proj(_dsEV);if(sp){const ar=Math.atan(DS_R/Math.max(dist,1)),fr=camera.fov*Math.PI/180,ppr=hudH/(2*Math.tan(fr/2)),sz=Math.max(46,2*ar*ppr*1.25);drawClipped(sp.x,sp.y,sz,col,2.5);drawDistLabel(sp.x,sp.y,sz,dist,col,16);return;}const lc=_dsEV.copy(DS_POS).applyMatrix4(camera.matrixWorldInverse);let dx=lc.x,dy=-lc.y;if(Math.abs(dx)<1e-6&&Math.abs(dy)<1e-6){dx=0;dy=1;}const ln=Math.hypot(dx,dy);dx/=ln;dy/=ln;const cx=hudW/2,cy=hudH/2,k=Math.min((hudW/2-70)/Math.max(Math.abs(dx),1e-6),(hudH/2-70)/Math.max(Math.abs(dy),1e-6));const ax=cx+dx*k,ay=cy+dy*k,ag=Math.atan2(dy,dx);hudX.save();hudX.translate(ax,ay);hudX.rotate(ag);hudX.fillStyle=col;hudX.shadowColor=col;hudX.shadowBlur=8;hudX.beginPath();hudX.moveTo(14,0);hudX.lineTo(-10,-9);hudX.lineTo(-10,9);hudX.closePath();hudX.fill();hudX.restore();hudX.shadowBlur=0;hudX.fillStyle=col;hudX.font='bold 14px monospace';hudX.textAlign='center';hudX.fillText(`ЗС ${Math.round(dist)} m`,ax-dx*30,ay-dy*30+5);}
+        function drawDSMarker(){const dist=camera.position.distanceTo(DS_POS);if(dist<=DS_MARKER_THRESHOLD)return;const t=Math.min(1,(dist-DS_MARKER_THRESHOLD)/900),al=0.55+0.45*t,col=`rgba(255,136,0,${al.toFixed(3)})`;;_dsEV.copy(DS_POS);const sp=proj(_dsEV);if(sp){const ar=Math.atan(DS_R/Math.max(dist,1)),fr=camera.fov*Math.PI/180,ppr=hudH/(2*Math.tan(fr/2)),sz=Math.max(46,2*ar*ppr*1.25);drawClipped(sp.x,sp.y,sz,col,2.5,0.22,1);drawDistLabel(sp.x,sp.y,sz,dist,col,16,1);return;}const lc=_dsEV.copy(DS_POS).applyMatrix4(camera.matrixWorldInverse);let dx=lc.x,dy=-lc.y;if(Math.abs(dx)<1e-6&&Math.abs(dy)<1e-6){dx=0;dy=1;}const ln=Math.hypot(dx,dy);dx/=ln;dy/=ln;const cx=hudW/2,cy=hudH/2,k=Math.min((hudW/2-70)/Math.max(Math.abs(dx),1e-6),(hudH/2-70)/Math.max(Math.abs(dy),1e-6));const ax=cx+dx*k,ay=cy+dy*k,ag=Math.atan2(dy,dx);hudX.save();hudX.translate(ax,ay);hudX.rotate(ag);hudX.fillStyle=col;hudX.shadowColor=col;hudX.shadowBlur=8;hudX.beginPath();hudX.moveTo(14,0);hudX.lineTo(-10,-9);hudX.lineTo(-10,9);hudX.closePath();hudX.fill();hudX.restore();hudX.shadowBlur=0;hudX.fillStyle=col;hudX.font='bold 14px monospace';hudX.textAlign='center';hudX.fillText(`ЗС ${Math.round(dist)} m`,ax-dx*30,ay-dy*30+5);}
         function drawThrustIndicator(){if(!thrustActive||thrustAccelActual<0.5)return;const fc=thrustDir.dot(shipForward),rc=thrustDir.dot(shipRight),uc=thrustDir.dot(shipUp);let sx=rc,sy=-uc;if(Math.abs(sx)<1e-3&&Math.abs(sy)<1e-3){sx=0;sy=fc>0?-1:1;}const ln=Math.hypot(sx,sy);if(ln<1e-6)return;sx/=ln;sy/=ln;const cx=hudW/2,cy=hudH/2,r0=30,r1=30+26*(thrustAccelActual/THRUST_MAX);hudX.strokeStyle='rgba(255,200,0,0.9)';hudX.lineWidth=3;hudX.shadowColor='rgba(255,200,0,0.8)';hudX.shadowBlur=8;hudX.beginPath();hudX.moveTo(cx+sx*r0,cy+sy*r0);hudX.lineTo(cx+sx*r1,cy+sy*r1);hudX.stroke();hudX.shadowBlur=0;}
+
         const _mwp=new THREE.Vector3();
-        function drawHudMarkers(){hudX.clearRect(0,0,hudW,hudH);if(!gameActive||gameOver)return;fleet.forEach(en=>{if(!en.userData.alive)return;en.getWorldPosition(_mwp);const dist=_mwp.distanceTo(camera.position);if(dist>1500)return;const sp=proj(_mwp);if(!sp)return;let bs=en.userData.type==='destroyer'?60:en.userData.type==='interceptor'?36:en.userData.type==='robot'?22:28;const df=Math.max(0.5,Math.min(1.2,400/Math.max(dist,100))),sz=Math.max(15,bs*df);const cc=en.userData.type==='robot'?'#ff8800':'#ff2222';drawCorners(sp.x,sp.y,sz,cc,2);drawDistLabel(sp.x,sp.y,sz,dist,cc,16);});surfaceTurrets.forEach(t=>{if(!t.alive)return;const wp=new THREE.Vector3();t.mesh.getWorldPosition(wp);const dist=wp.distanceTo(camera.position);if(dist>1200)return;const sp=proj(wp);if(!sp)return;const tc=new THREE.Vector3().subVectors(camera.position,wp).normalize();deathStarGroup.getWorldQuaternion(_tq);const wn=t.normal.clone().applyQuaternion(_tq);if(wn.dot(tc)<0)return;const df=Math.max(0.5,Math.min(1.2,400/Math.max(dist,100))),sz=Math.max(14,26*df);drawCorners(sp.x,sp.y,sz,'#ff8800',1.5);drawDistLabel(sp.x,sp.y,sz,dist,'#ff8800',15);});drawDSMarker();drawThrustIndicator();}
+        function drawHudMarkers(){
+            hudX.clearRect(0,0,hudW,hudH);
+            if(!gameActive||gameOver)return;
+
+            fleet.forEach(en=>{
+                if(!en.userData.alive)return;
+                en.getWorldPosition(_mwp);
+                const dist=_mwp.distanceTo(camera.position);
+                if(dist>1500)return;
+                if(isOccludedByDS(_mwp))return;
+                const alpha=distanceAlpha(dist,1500);
+                if(alpha<=0.01)return;
+                const sp=proj(_mwp);
+                if(!sp)return;
+                let bs=en.userData.type==='destroyer'?60:en.userData.type==='interceptor'?36:en.userData.type==='robot'?22:28;
+                const df=Math.max(0.5,Math.min(1.2,400/Math.max(dist,100))),sz=Math.max(15,bs*df);
+                const cc=en.userData.type==='robot'?'#ff8800':'#ff2222';
+                drawCorners(sp.x,sp.y,sz,cc,2,0.35,alpha);
+                drawDistLabel(sp.x,sp.y,sz,dist,cc,16,alpha);
+            });
+
+            surfaceTurrets.forEach(t=>{
+                if(!t.alive)return;
+                const wp=new THREE.Vector3();
+                t.mesh.getWorldPosition(wp);
+                const dist=wp.distanceTo(camera.position);
+                if(dist>1200)return;
+                if(isOccludedByDS(wp))return;
+                const alpha=distanceAlpha(dist,1200);
+                if(alpha<=0.01)return;
+                const sp=proj(wp);
+                if(!sp)return;
+                const tc=new THREE.Vector3().subVectors(camera.position,wp).normalize();
+                deathStarGroup.getWorldQuaternion(_tq);
+                const wn=t.normal.clone().applyQuaternion(_tq);
+                if(wn.dot(tc)<0)return;
+                const df=Math.max(0.5,Math.min(1.2,400/Math.max(dist,100))),sz=Math.max(14,26*df);
+                drawCorners(sp.x,sp.y,sz,'#ff8800',1.5,0.35,alpha);
+                drawDistLabel(sp.x,sp.y,sz,dist,'#ff8800',15,alpha);
+            });
+
+            drawDSMarker();
+            drawThrustIndicator();
+        }
+
+
+
+
 
         // Зеркало
         const RRW=560,RRH=200,rearRT=new THREE.WebGLRenderTarget(RRW,RRH,{minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter,format:THREE.RGBAFormat});
