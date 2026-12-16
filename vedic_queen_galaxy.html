@@ -1,0 +1,1659 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Звездные войны: Космический бой</title>
+    <style>
+        body { margin: 0; overflow: hidden; font-family: 'Arial', sans-serif; background-color: black; color: white; cursor: none; }
+        #info { position: absolute; top: 20px; left: 20px; background: rgba(0,0,0,0.7); padding: 10px 20px; border-radius: 8px; border: 1px solid #00aaff; pointer-events: none; user-select: none; z-index: 10; text-shadow: 0 0 10px #00aaff; }
+        #controls { position: absolute; bottom: 30px; left: 50%; transform: translateX(-50%); background: rgba(0,0,0,0.8); padding: 12px 24px; border-radius: 30px; border: 1px solid #00aaff; color: #88ddff; font-size: 13px; letter-spacing: 1px; pointer-events: none; z-index: 10; text-transform: uppercase; box-shadow: 0 0 20px rgba(0,170,255,0.3); white-space: nowrap; }
+        #crosshair { position: absolute; top: 50%; left: 50%; width: 24px; height: 24px; transform: translate(-50%, -50%); border: 2px solid #00aaff; border-radius: 50%; pointer-events: none; z-index: 20; box-shadow: 0 0 15px #00aaff; }
+        #crosshair::before, #crosshair::after { content: ''; position: absolute; background: #00aaff; }
+        #crosshair::before { top: 10px; left: -8px; width: 36px; height: 2px; }
+        #crosshair::after { top: -8px; left: 10px; width: 2px; height: 36px; }
+        #score { position: absolute; top: 20px; right: 20px; background: rgba(0,0,0,0.7); padding: 10px 20px; border-radius: 8px; border: 1px solid #ffaa00; color: #ffaa00; font-size: 20px; font-weight: bold; text-shadow: 0 0 10px #ffaa00; z-index: 10; }
+        #health { position: absolute; top: 70px; right: 20px; background: rgba(0,0,0,0.7); padding: 10px 20px; border-radius: 8px; border: 1px solid #ff3333; color: #ff3333; font-size: 20px; font-weight: bold; text-shadow: 0 0 10px #ff3333; z-index: 10; }
+        #ammoHUD { position: absolute; top: 132px; left: 50%; transform: translateX(-50%); background: rgba(0,0,0,0.8); padding: 8px 22px; border-radius: 10px; border: 2px solid #ff4400; color: #ff4400; font-size: 16px; font-weight: bold; text-shadow: 0 0 10px #ff4400; z-index: 19; font-family: monospace; text-align: center; box-shadow: 0 0 20px rgba(255,68,0,0.4); display: flex; gap: 20px; align-items: center; }
+        #ammoHUD .ammo-item { display: flex; flex-direction: column; align-items: center; }
+        #ammoHUD .ammo-label { font-size: 11px; opacity: 0.7; letter-spacing: 1px; }
+        #ammoHUD .ammo-value { font-size: 20px; margin-top: 2px; }
+        #ammoHUD .ammo-value.low { color: #ff2222; animation: blink 0.5s infinite; }
+        #ammoHUD .ammo-value.rocket { color: #ffaa00; text-shadow: 0 0 10px #ffaa00; }
+        #ammoHUD .divider { width: 1px; height: 30px; background: rgba(255,255,255,0.2); }
+        #flightHUD { position: absolute; bottom: 30px; left: 30px; background: rgba(0,0,0,0.82); padding: 12px 18px; border-radius: 10px; border: 2px solid #00ff88; color: #00ff88; font-size: 12px; font-weight: bold; text-shadow: 0 0 10px #00ff88; z-index: 10; font-family: monospace; box-shadow: 0 0 20px rgba(0,255,136,0.35); min-width: 250px; transition: border-color 0.2s, color 0.2s, box-shadow 0.2s; }
+        #flightHUD.mode-auto { border-color: #cc88ff; color: #cc88ff; text-shadow: 0 0 10px #cc88ff; box-shadow: 0 0 20px rgba(204,136,255,0.35); }
+        #flightHUD .fh-title { font-size: 14px; letter-spacing: 2px; margin-bottom: 8px; }
+        #dirPad { display: grid; grid-template-columns: repeat(3, 28px); grid-template-rows: repeat(5, 22px); gap: 3px; margin-bottom: 8px; justify-content: start; }
+        #dirPad .dp-cell { border: 1px solid rgba(0,255,136,0.35); border-radius: 4px; display: flex; align-items: center; justify-content: center; font-size: 10px; color: rgba(0,255,136,0.45); background: rgba(0,255,136,0.05); transition: all 0.08s; }
+        #flightHUD.mode-auto #dirPad .dp-cell { border-color: rgba(204,136,255,0.35); color: rgba(204,136,255,0.45); background: rgba(204,136,255,0.05); }
+        #dirPad .dp-cell.on { background: #ff8800; color: #000; border-color: #ffaa00; box-shadow: 0 0 12px #ff8800; text-shadow: none; }
+        #dirPad .dp-blank { border: none; background: none; }
+        #dirPad .dp-core { border: 1px dashed rgba(0,255,136,0.3); font-size: 8px; color: rgba(0,255,136,0.5); }
+        #flightHUD.mode-auto #dirPad .dp-core { border-color: rgba(204,136,255,0.3); color: rgba(204,136,255,0.5); }
+        #flightHUD .fh-line { font-size: 11px; opacity: 0.9; letter-spacing: 0.5px; line-height: 1.6; }
+        #flightHUD .fh-warn { color: #ffcc00; text-shadow: 0 0 10px #ffcc00; }
+        #flightHUD .fh-danger { color: #ff4444; text-shadow: 0 0 10px #ff4444; }
+        #flightHUD .fh-sep { height: 1px; background: rgba(255,255,255,0.15); margin: 6px 0; }
+        #modeToast { position: absolute; top: 65%; left: 50%; transform: translate(-50%, -50%); background: rgba(0,0,0,0.85); padding: 18px 40px; border-radius: 12px; border: 2px solid #fff; color: #fff; font-size: 22px; font-weight: bold; letter-spacing: 3px; text-align: center; z-index: 25; pointer-events: none; opacity: 0; transition: opacity 0.25s; font-family: monospace; }
+        #modeToast small { display: block; font-size: 12px; opacity: 0.75; margin-top: 8px; letter-spacing: 1px; font-weight: normal; }
+        #rearMirror { position: absolute; top: 20px; left: 50%; transform: translateX(-50%); width: 280px; height: 100px; border-radius: 8px; border: 2px solid rgba(0,170,255,0.6); box-shadow: 0 0 15px rgba(0,170,255,0.3); z-index: 18; overflow: hidden; pointer-events: none; background: #000; }
+        #rearMirror canvas { width: 100%; height: 100%; display: block; }
+        #rearMirrorLabel { position: absolute; bottom: 4px; left: 0; width: 100%; text-align: center; font-size: 9px; color: rgba(0,170,255,0.8); font-family: monospace; letter-spacing: 2px; text-shadow: 0 0 6px rgba(0,170,255,0.5); pointer-events: none; text-transform: uppercase; }
+        #orbitMap { position: absolute; bottom: 140px; right: 30px; width: 240px; height: 240px; background: rgba(0,0,0,0.35); border-radius: 12px; border: 2px solid rgba(255,136,0,0.6); box-shadow: 0 0 20px rgba(255,136,0,0.25); z-index: 10; overflow: hidden; opacity: 0.75; transition: opacity 0.2s; }
+        #orbitMap:hover { opacity: 1; }
+        #orbitMap canvas { width: 100%; height: 100%; display: block; opacity: 0.9; }
+        #orbitMapLabel { position: absolute; top: 6px; left: 0; width: 100%; text-align: center; font-size: 11px; color: #ff8800; font-family: monospace; letter-spacing: 1px; text-shadow: 0 0 8px #ff8800; pointer-events: none; }
+        #speedometer { position: absolute; bottom: 100px; left: 50%; transform: translateX(-50%); background: rgba(0,0,0,0.7); padding: 8px 20px; border-radius: 8px; border: 1px solid #00ff88; color: #00ff88; font-size: 16px; font-weight: bold; text-shadow: 0 0 10px #00ff88; z-index: 10; font-family: monospace; }
+        #fireIndicator { position: absolute; top: 120px; right: 20px; background: rgba(0,0,0,0.7); padding: 8px 16px; border-radius: 8px; border: 1px solid #ff4400; color: #ff4400; font-size: 16px; font-weight: bold; text-shadow: 0 0 10px #ff4400; z-index: 10; display: none; }
+        #warning { position: absolute; bottom: 180px; left: 50%; transform: translateX(-50%); color: #ff3333; font-size: 24px; font-weight: bold; text-shadow: 0 0 20px red; animation: blink 0.5s infinite; z-index: 15; display: none; }
+        @keyframes blink { 0% { opacity: 1; } 50% { opacity: 0.2; } 100% { opacity: 1; } }
+        #damageFlash { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: rgba(255,0,0,0.3); pointer-events: none; z-index: 5; opacity: 0; transition: opacity 0.1s; }
+        #gameOver { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); background: rgba(0,0,0,0.9); padding: 40px 60px; border-radius: 15px; border: 2px solid #ff3333; color: #ff3333; font-size: 36px; font-weight: bold; text-align: center; z-index: 30; display: none; text-shadow: 0 0 30px red; cursor: pointer; }
+        #gameOver small { font-size: 18px; color: #aaa; display: block; margin-top: 15px; }
+        #victory { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); background: rgba(0,0,0,0.9); padding: 40px 60px; border-radius: 15px; border: 2px solid #00ff88; color: #00ff88; font-size: 36px; font-weight: bold; text-align: center; z-index: 30; display: none; text-shadow: 0 0 40px #00ff88; cursor: pointer; }
+        #victory small { font-size: 18px; color: #aaa; display: block; margin-top: 15px; }
+        #startScreen { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.95); display: flex; flex-direction: column; justify-content: center; align-items: center; z-index: 50; color: white; cursor: default; }
+        #startScreen h1 { color: #00aaff; font-size: 48px; text-shadow: 0 0 30px #00aaff; margin-bottom: 20px; }
+        #startScreen p { color: #88ddff; font-size: 18px; margin: 5px 0; }
+        #startScreen .hint { color: #ffaa00; font-size: 14px; margin-top: 20px; max-width: 820px; text-align: center; line-height: 1.7; }
+        #startScreen .btn { margin-top: 30px; padding: 15px 50px; font-size: 20px; background: transparent; color: #00aaff; border: 2px solid #00aaff; border-radius: 30px; cursor: pointer; letter-spacing: 3px; text-transform: uppercase; transition: all 0.3s; }
+        #startScreen .btn:hover { background: #00aaff; color: black; box-shadow: 0 0 30px #00aaff; }
+        #initialHint { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); background: rgba(0,0,0,0.9); padding: 30px 50px; border-radius: 15px; border: 2px solid #00aaff; color: #88ddff; font-size: 17px; line-height: 1.8; text-align: center; z-index: 40; box-shadow: 0 0 40px rgba(0,170,255,0.5); text-shadow: 0 0 10px #00aaff; max-width: 840px; transition: opacity 0.3s; }
+        #initialHint .close-hint { margin-top: 20px; color: #ffaa00; font-size: 14px; animation: blink 1s infinite; }
+        #hudCanvas { position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 15; }
+
+        /* ★ NEW: Стили для подсказки режимов */
+        #allyModeHUD {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            background: rgba(0,0,0,0.8);
+            padding: 10px 15px;
+            border-radius: 8px;
+            border: 1px solid #00ff88;
+            color: #00ff88;
+            font-family: monospace;
+            font-size: 14px;
+            z-index: 20;
+            pointer-events: none;
+            text-shadow: 0 0 5px #00ff88;
+        }
+        #allyModeHUD .mode-active {
+            color: #fff;
+            font-weight: bold;
+            text-shadow: 0 0 8px #fff;
+        }
+
+        /* ★ NEW: Стили для диалогов */
+        #dialogueOverlay {
+           position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+           background: transparent; z-index: 200; display: none;
+           justify-content: flex-end; align-items: center; flex-direction: column;
+           pointer-events: none;
+           padding-bottom: 100px;
+       }
+        .speaker-name {
+            font-size: 28px; color: #ffaa00; margin-bottom: 20px;
+            text-transform: uppercase; letter-spacing: 3px; font-weight: bold;
+            text-shadow: 0 0 15px #ffaa00; font-family: 'Courier New', monospace;
+        }
+        .dialogue-text {
+            font-size: 36px; color: #ffffff; max-width: 85%; text-align: center;
+            line-height: 1.4; text-shadow: 0 0 20px rgba(255,255,255,0.8);
+            font-family: 'Arial', sans-serif; font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+    <!-- ★ NEW: HUD режимов союзников -->
+    <div id="allyModeHUD">
+        [1] Эскорт<br>
+        [2] Ожидание<br>
+        [3] Атака
+    </div>
+
+    <!-- ★ NEW: Оверлей диалогов -->
+    <div id="dialogueOverlay">
+        <div class="speaker-name" id="dSpeaker"></div>
+        <div class="dialogue-text" id="dText"></div>
+    </div>
+
+    <div id="info">⚡ КОСМИЧЕСКИЙ БОЙ ⚡</div>
+    <div id="score">ОЧКИ: 0</div>
+    <div id="health">❤️ HP: 100</div>
+    <div id="speedometer">СКОРОСТЬ: 0.0</div>
+    <div id="ammoHUD">
+        <div class="ammo-item"><div class="ammo-label">🔫 СНАРЯДЫ</div><div class="ammo-value" id="ammoBullets">1000</div></div>
+        <div class="divider"></div>
+        <div class="ammo-item"><div class="ammo-label">🚀 РАКЕТЫ</div><div class="ammo-value rocket" id="ammoRockets">12</div></div>
+    </div>
+    <canvas id="hudCanvas"></canvas>
+    <div id="rearMirror"><canvas id="rearCanvas"></canvas><div id="rearMirrorLabel">ЗАДНИЙ ВИД</div></div>
+    <div id="flightHUD">
+        <div class="fh-title" id="fhTitle">🕹️ РУЧНАЯ ТЯГА</div>
+        <div id="dirPad">
+            <div class="dp-cell dp-blank"></div><div class="dp-cell" id="dpSpace">SPC</div><div class="dp-cell dp-blank"></div>
+            <div class="dp-cell dp-blank"></div><div class="dp-cell" id="dpW">W</div><div class="dp-cell dp-blank"></div>
+            <div class="dp-cell" id="dpA">A</div><div class="dp-cell dp-core">нос</div><div class="dp-cell" id="dpD">D</div>
+            <div class="dp-cell dp-blank"></div><div class="dp-cell" id="dpS">S</div><div class="dp-cell dp-blank"></div>
+            <div class="dp-cell dp-blank"></div><div class="dp-cell" id="dpCtrl">CTL</div><div class="dp-cell dp-blank"></div>
+        </div>
+        <div class="fh-line" id="fhMode">Режим: ручная тяга (локальные оси)</div>
+        <div class="fh-line" id="fhThrust">Тяга: 0.0 ед/с²</div>
+        <div class="fh-line" id="fhDrift">Курс ↔ нос: —</div>
+        <div class="fh-sep"></div>
+        <div class="fh-line" id="fhOrbit1">a=—  e=—</div>
+        <div class="fh-line" id="fhOrbit2">Rp=—  T=—</div>
+        <div class="fh-line" id="fhGrav">g=—  r=—</div>
+    </div>
+    <div id="modeToast"></div>
+    <div id="orbitMap"><div id="orbitMapLabel">🛰️ ОРБИТА</div><canvas id="orbitCanvas"></canvas></div>
+    <div id="initialHint">
+        🖱️ <b>Мышь</b> — поворот носа · <b>Q / E</b> — крен<br>
+        🎚️ <b>Колесико мыши</b> — переключение режимов:<br>
+        &nbsp;&nbsp;↗ <b>Ручная тяга</b>: WASD+Space+Ctrl → вектор ускорения относительно корпуса<br>
+        &nbsp;&nbsp;↙ <b>Автокоррекция</b>: WASD+Space+Ctrl → целевая скорость (локальные оси),<br>
+        &nbsp;&nbsp;&nbsp;&nbsp;тяга вычисляется автоматически для компенсации гравитации + разгона<br>
+        🔥 <b>ЛКМ (удерж.)</b> — пушки (1000) · <b>ПКМ</b> — ракета (12)<br>
+        🌑 <b>Гравитация и инерция действуют всегда</b><br>
+        🛩️ <b>Союзный эскорт</b>: истребители, перехватчики и разрушитель защищают вас<br>
+        🪞 Зеркало заднего вида вверху, боезапас под ним<br>
+        📏 Дистанция подписана у каждой цели цветом её рамки<br>
+        <div class="close-hint">— Нажмите любую кнопку мыши, чтобы продолжить —</div>
+    </div>
+    <div id="fireIndicator">🔥 ОГОНЬ</div>
+    <div id="crosshair"></div>
+    <div id="controls">Колесо — режим | WASD+Space+Ctrl — тяга/курс | Q/E — крен | ЛКМ — пушки | ПКМ — ракета</div>
+    <div id="warning">⚠️ ВРАГ ПРИБЛИЖАЕТСЯ ⚠️</div>
+    <div id="damageFlash"></div>
+    <div id="gameOver">💀 ВЫ УНИЧТОЖЕНЫ 💀<small>Нажмите, чтобы начать заново</small></div>
+    <div id="victory">🏆 ФЛОТ УНИЧТОЖЕН! 🏆<small>Нажмите, чтобы начать заново</small></div>
+    <div id="startScreen">
+        <h1>⚡ КОСМИЧЕСКИЙ БОЙ ⚡</h1>
+        <p>Уничтожьте защиту планеты и включите её в Ведическое Королевство</p>
+        <p class="hint">
+            🖱️ Мышь — поворот носа. <b>Q / E</b> — крен.<br>
+            🎚️ <b>Колесико мыши</b> переключает два режима полёта:<br>
+            🕹️ <b>Ручная тяга</b> — WASD+Space+Ctrl задают направление ускорения относительно корпуса.<br>
+            🤖 <b>Автокоррекция</b> — клавиши задают желаемый вектор скорости в локальных осях.<br>
+            🌑 <b>Гравитация планеты и инерция действуют всегда.</b> Орбита рисуется на миникарте.<br>
+            🔥 <b>ЛКМ (удерживать)</b> — пушки (1000 снарядов). <b>ПКМ</b> — тяжёлая ракета (12 шт).<br>
+            🛩️ <b>Союзный эскорт</b>: 2 истребителя, 2 перехватчика и 1 разрушитель<br>
+            &nbsp;&nbsp;&nbsp;&nbsp;защищают вас, используя тот же алгоритм что и имперцы.<br>
+            🪞 Зеркало заднего вида показывает обстановку позади корабля.<br>
+            📏 У каждой цели в рамке подписана текущая дистанция до неё.<br>
+            🟧 При удалении более 1600 планета получает рамку-маркер.<br>
+            🤖 <b>Роботы-защитники</b> движутся по настоящим орбитам Кеплера.
+        </p>
+        <button class="btn" id="startBtn">НАЧАТЬ БОЙ</button>
+    </div>
+
+    <script type="importmap">
+        { "imports": { "three": "https://unpkg.com/three@0.128.0/build/three.module.js" } }
+    </script>
+
+    <script type="module">
+        import * as THREE from 'three';
+
+        // =====================================================================
+        // ===== BEGIN SECTION: REGISTRY =======================================
+        // =====================================================================
+        const GameRegistry = { ships: {}, turrets: {}, projectiles: {}, behaviors: {}, planets: {} };
+        function registerShip(type, cfg) { GameRegistry.ships[type] = cfg; }
+        function registerTurret(type, cfg) { GameRegistry.turrets[type] = cfg; }
+        function registerProjectile(type, cfg) { GameRegistry.projectiles[type] = cfg; }
+        function registerBehavior(name, fn) { GameRegistry.behaviors[name] = fn; }
+        function registerPlanet(key, cfg) { GameRegistry.planets[key] = cfg; }
+
+        const FactionRegistry = {
+            'player': { id: 'player', name: 'Ведическое Королевство', allies: ['vedic_squad'], enemies: ['imperial'] },
+            'vedic_squad': { id: 'vedic_squad', name: 'Эскадра Ведического Флота', allies: ['player'], enemies: ['imperial'] },
+            'imperial': { id: 'imperial', name: 'Имперский Гарнизон', allies: [], enemies: ['player', 'vedic_squad'] }
+        };
+        function areEnemies(a, b) { const fa = FactionRegistry[a], fb = FactionRegistry[b]; if (!fa || !fb) return false; return fa.enemies.includes(fb.id) || fb.enemies.includes(fa.id); }
+        function areAllies(a, b) { const fa = FactionRegistry[a], fb = FactionRegistry[b]; if (!fa || !fb) return false; return fa.allies.includes(fb.id) || fb.allies.includes(fa.id); }
+
+        function findNearestEnemy(entity, ctx) {
+            let nearest = null;
+            let minDist = Infinity;
+            const DETECTION_RANGE = 1500;
+
+            for (const u of ctx.allUnits) {
+                if (!u.userData.alive) continue;
+                if (entity.userData.faction === u.userData.faction) continue;
+                if (areAllies(entity.userData.faction, u.userData.faction)) continue;
+
+                const d = entity.position.distanceTo(u.position);
+                if (d < DETECTION_RANGE && d < minDist) {
+                    minDist = d;
+                    nearest = u;
+                }
+            }
+
+            if (areEnemies(entity.userData.faction, 'player')) {
+                const dPlayer = entity.position.distanceTo(ctx.playerPos);
+                if (dPlayer < DETECTION_RANGE && dPlayer < minDist) {
+                    minDist = dPlayer;
+                    nearest = {
+                        position: ctx.playerPos,
+                        velocity: ctx.playerVel,
+                        faction: 'player',
+                        userData: { alive: true, hitRadius: 5 }
+                    };
+                }
+            }
+
+            return { target: nearest, dist: minDist };
+        }
+        // =====================================================================
+        // ===== END SECTION: REGISTRY =========================================
+        // =====================================================================
+
+        // =====================================================================
+        // ===== BEGIN SECTION: CONSTANTS & GLOBALS ============================
+        // =====================================================================
+        const TWO_PI = Math.PI * 2;
+        const THRUST_MAX = 60.0;
+        const AUTO_SPEED_TARGET = 200.0;
+        const DS_MARKER_THRESHOLD = 1600;
+        const FIRE_RATE = 0.12;
+        const BASE_PROJ_SPEED = 16.0;
+        const MAX_BULLETS = 5000;
+        const MAX_ROCKETS = 30;
+        const MOUSE_SENS = 0.002;
+        const ROLL_SPEED = 1.0;
+        const RRW = 560, RRH = 200;
+        const OMS = 240;
+        const LOCAL_X = new THREE.Vector3(1, 0, 0);
+        const LOCAL_Y = new THREE.Vector3(0, 1, 0);
+        const LOCAL_Z = new THREE.Vector3(0, 0, 1);
+        const MUZZLE_OFF = new THREE.Vector3(0.45, -0.35, -0.7);
+
+        // ★ NEW: Глобальный режим союзников (1=Escort, 2=Hold, 3=Attack)
+        let allyMode = 1;
+
+        let audioCtx = null, masterGain = null, playerEngineNodes = null;
+        const enemyEngineMap = new Map();
+        let scene, camera, renderer;
+        let deathStarGroup;
+        let DS_R = 200;
+        const DS_POS = new THREE.Vector3(0, 0, -800);
+        let GRAVITY_MU = 2.4e6;
+        let surfaceTurretGroup;
+        const surfaceTurrets = [];
+        const fleet = [];
+        let fleetGroup;
+        const robots = [];
+        let robotGroup;
+        let simTime = 0;
+        let score = 0, health = 250;
+        let gameActive = false, gameOver = false, victoryAchieved = false, hintVisible = true;
+        let ammoBullets = MAX_BULLETS, ammoRockets = MAX_ROCKETS;
+        let flightMode = 'auto';
+        const MANUAL_MODE_ENABLED = true;
+        const shipVelocity = new THREE.Vector3();
+        const shipForward = new THREE.Vector3(0, 0, -1);
+        const shipRight = new THREE.Vector3(1, 0, 0);
+        const shipUp = new THREE.Vector3(0, 1, 0);
+        const thrustDir = new THREE.Vector3();
+        let thrustActive = false, thrustAccelActual = 0;
+        const keys = { w: false, s: false, a: false, d: false, q: false, e: false, space: false, ctrl: false };
+        let lmbHeld = false, rmbHeld = false;
+        let fireCooldown = 0;
+        let pointerLocked = false;
+        const projectiles = [], rockets = [], beams = [], explosions = [];
+        const raycaster = new THREE.Raycaster();
+        const _tq = new THREE.Quaternion();
+        const _tvA = new THREE.Vector3(), _tvB = new THREE.Vector3();
+        const _eWP = new THREE.Vector3(), _hwp = new THREE.Vector3(), _mwp = new THREE.Vector3();
+        const _rlp = new THREE.Vector3(), _rlv = new THREE.Vector3();
+        const _rwp = new THREE.Vector3(), _rwv = new THREE.Vector3();
+        const _moveLocal = new THREE.Vector3(), _vDesired = new THREE.Vector3();
+        const _vCorrection = new THREE.Vector3(), _gravAccel = new THREE.Vector3();
+        const _thrustResult = new THREE.Vector3(), _dsEV = new THREE.Vector3();
+        const _pv = new THREE.Vector3();
+        const _occRayToTarget = new THREE.Vector3(), _occRayDir = new THREE.Vector3();
+        const _occClosestPt = new THREE.Vector3(), _occCamToDS = new THREE.Vector3();
+        const _rbD = new THREE.Vector3(), _ruD = new THREE.Vector3(), _rtgt = new THREE.Vector3();
+        const _mFl = new THREE.Matrix4().makeScale(-1, 1, 1), _rnv = new THREE.Matrix4();
+        const _rtp = new THREE.Vector3();
+        let scoreEl, healthEl, warningEl, damageFlashEl, gameOverEl, victoryEl, startScreen, fireInd, speedEl, initHint;
+        let ammoBEl, ammoREl, fhTitle, fhMode, fhThrust, fhDrift, fhOrbit1, fhOrbit2, fhGrav, flightHUD;
+        let dpW, dpA, dpS, dpD, dpSpace, dpCtrl, modeToast;
+        let hudC, hudX, hudW, hudH, odpr;
+        let oC, oX;
+        let rearRT, rearCam, rCE, rCX, rPx;
+        let clock, orbitTimer = 0, rearTimer = 0, toastTimer = null;
+        let playerLight;
+
+        // ★ NEW: Звуки команд
+        const allySounds = {
+            1: null, // Follow Me
+            2: null, // Wait
+            3: null  // Attack
+        };
+        // =====================================================================
+        // ===== END SECTION: CONSTANTS & GLOBALS ==============================
+        // =====================================================================
+
+        // =====================================================================
+        // ===== BEGIN SECTION: AUDIO ==========================================
+        // =====================================================================
+        function initAudio() { if (!audioCtx) { audioCtx = new (window.AudioContext || window.webkitAudioContext)(); masterGain = audioCtx.createGain(); masterGain.gain.value = 0.8; masterGain.connect(audioCtx.destination); } if (audioCtx.state === 'suspended') audioCtx.resume(); }
+        function playLaserSound(isEnemy) { if (!audioCtx) return; const o = audioCtx.createOscillator(), g = audioCtx.createGain(); o.connect(g); g.connect(masterGain); o.type = 'sawtooth'; const n = audioCtx.currentTime; if (isEnemy) { o.frequency.setValueAtTime(800, n); o.frequency.exponentialRampToValueAtTime(200, n + 0.15); g.gain.setValueAtTime(0.08, n); g.gain.exponentialRampToValueAtTime(0.001, n + 0.15); } else { o.frequency.setValueAtTime(1400, n); o.frequency.exponentialRampToValueAtTime(300, n + 0.1); g.gain.setValueAtTime(0.15, n); g.gain.exponentialRampToValueAtTime(0.001, n + 0.1); } o.start(n); o.stop(n + 0.15); }
+        function playRocketSound() { if (!audioCtx) return; const o = audioCtx.createOscillator(), g = audioCtx.createGain(); o.connect(g); g.connect(masterGain); o.type = 'sawtooth'; const n = audioCtx.currentTime; o.frequency.setValueAtTime(400, n); o.frequency.exponentialRampToValueAtTime(80, n + 0.6); g.gain.setValueAtTime(0.2, n); g.gain.exponentialRampToValueAtTime(0.001, n + 0.6); o.start(n); o.stop(n + 0.6); }
+
+
+        function playExplosionSound(vol = 0.3) { if (!audioCtx) return; const sz = audioCtx.sampleRate * 0.4, buf = audioCtx.createBuffer(1, sz, audioCtx.sampleRate), d = buf.getChannelData(0); for (let i = 0; i < sz; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / sz, 2); const s = audioCtx.createBufferSource(); s.buffer = buf; const g = audioCtx.createGain(), f = audioCtx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.setValueAtTime(1000, audioCtx.currentTime); f.frequency.exponentialRampToValueAtTime(100, audioCtx.currentTime + 0.4); s.connect(f); f.connect(g); g.connect(masterGain); g.gain.setValueAtTime(vol, audioCtx.currentTime); g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.4); s.start(); }
+        function playBigExplosionSound() { if (!audioCtx) return; const dur = 1.5, sz = audioCtx.sampleRate * dur, buf = audioCtx.createBuffer(1, sz, audioCtx.sampleRate), d = buf.getChannelData(0); for (let i = 0; i < sz; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / sz, 1.5); const s = audioCtx.createBufferSource(); s.buffer = buf; const g = audioCtx.createGain(), f = audioCtx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.setValueAtTime(600, audioCtx.currentTime); f.frequency.exponentialRampToValueAtTime(40, audioCtx.currentTime + dur); s.connect(f); f.connect(g); g.connect(masterGain); g.gain.setValueAtTime(0.7, audioCtx.currentTime); g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur); s.start(); }
+
+
+        function playHitSound() { if (!audioCtx) return; const o = audioCtx.createOscillator(), g = audioCtx.createGain(); o.connect(g); g.connect(masterGain); o.type = 'square'; const n = audioCtx.currentTime; o.frequency.setValueAtTime(150, n); o.frequency.exponentialRampToValueAtTime(60, n + 0.2); g.gain.setValueAtTime(0.15, n); g.gain.exponentialRampToValueAtTime(0.001, n + 0.2); o.start(n); o.stop(n + 0.2); }
+
+
+        // ★ ИСПРАВЛЕНИЕ 1: Двигатель — постоянное низкое урчание
+        function startPlayerEngineSound() {
+            if (!audioCtx || playerEngineNodes) return;
+
+            // Шумовой буфер
+            const sz = audioCtx.sampleRate * 2;
+            const nb = audioCtx.createBuffer(1, sz, audioCtx.sampleRate);
+            const d = nb.getChannelData(0);
+            for (let i = 0; i < sz; i++) d[i] = Math.random() * 2 - 1;
+
+            const ns = audioCtx.createBufferSource();
+            ns.buffer = nb;
+            ns.loop = true;
+
+            // Низкий фильтр для "урчания" вместо "шипения"
+            const lp = audioCtx.createBiquadFilter();
+            lp.type = 'lowpass';
+            lp.frequency.value = 400; // Было 3000 — теперь намного ниже
+            lp.Q.value = 1.5;
+
+            // Дополнительный низкочастотный осциллятор для "рыка"
+            const rumbleOsc = audioCtx.createOscillator();
+            rumbleOsc.type = 'sawtooth';
+            rumbleOsc.frequency.value = 55; // Низкая нота ~55 Гц
+            const rumbleGain = audioCtx.createGain();
+            rumbleGain.gain.value = 0;
+            rumbleOsc.connect(rumbleGain);
+
+            // LFO для модуляции (живое звучание)
+            const lfo = audioCtx.createOscillator();
+            const lg = audioCtx.createGain();
+            lfo.frequency.value = 8; // Медленная пульсация
+            lg.gain.value = 50;
+            lfo.connect(lg);
+            lg.connect(lp.frequency); // Модулируем частоту фильтра
+
+            const g = audioCtx.createGain();
+            g.gain.value = 0;
+
+            ns.connect(lp);
+            lp.connect(g);
+            rumbleGain.connect(g);
+            g.connect(masterGain);
+
+            ns.start();
+            lfo.start();
+            rumbleOsc.start();
+
+            playerEngineNodes = { noise: ns, lfo, rumbleOsc, gain: g, rumbleGain, lp };
+        }
+
+        function updatePlayerEngineSound(pwr) {
+            if (!playerEngineNodes) return;
+            const n = audioCtx.currentTime;
+            // Громкость шума
+            playerEngineNodes.gain.gain.setTargetAtTime(0.08 + pwr * 0.15, n, 0.08);
+            // Громкость рыка
+            playerEngineNodes.rumbleGain.gain.setTargetAtTime(pwr * 0.12, n, 0.08);
+            // Частота фильтра открывается при тяге
+            playerEngineNodes.lp.frequency.setTargetAtTime(300 + pwr * 600, n, 0.1);
+            // Частота рыка чуть повышается при тяге
+            playerEngineNodes.rumbleOsc.frequency.setTargetAtTime(55 + pwr * 30, n, 0.1);
+        }
+
+        function stopPlayerEngineSound() {
+            if (!playerEngineNodes) return;
+            try {
+                playerEngineNodes.noise.stop();
+                playerEngineNodes.lfo.stop();
+                playerEngineNodes.rumbleOsc.stop();
+            } catch (e) {}
+            playerEngineNodes.gain.disconnect();
+            playerEngineNodes.rumbleGain.disconnect();
+            playerEngineNodes = null;
+        }
+
+
+        function createEnemyEngine(e) { if (!audioCtx || enemyEngineMap.has(e)) return; const o = audioCtx.createOscillator(), g = audioCtx.createGain(), f = audioCtx.createBiquadFilter(); o.type = 'sawtooth'; o.frequency.value = 80 + Math.random() * 40; f.type = 'lowpass'; f.frequency.value = 500; o.connect(f); f.connect(g); g.connect(masterGain); g.gain.value = 0; o.start(); enemyEngineMap.set(e, { osc: o, gain: g, filter: f }); }
+        function updateEnemyEngines() { if (!audioCtx) return; const pp = camera.position; enemyEngineMap.forEach((nd, en) => { if (!en.userData.alive) { try { nd.osc.stop(); } catch (e) {} nd.gain.disconnect(); enemyEngineMap.delete(en); return; } en.getWorldPosition(_eWP); const d = _eWP.distanceTo(pp); let v = d < 200 ? Math.max(0, 1 - d / 200) : 0; v *= v; let bv = en.userData.type.includes('destroyer') ? 0.25 : en.userData.type.includes('interceptor') ? 0.15 : en.userData.type === 'robot' ? 0.10 : 0.12; nd.gain.gain.setTargetAtTime(v * bv, audioCtx.currentTime, 0.1); nd.osc.frequency.setTargetAtTime(80 + Math.sin(Date.now() * 0.001 + en.position.x) * 5, audioCtx.currentTime, 0.2); }); }
+        function stopAllEnemyEngines() { enemyEngineMap.forEach(nd => { try { nd.osc.stop(); } catch (e) {} nd.gain.disconnect(); }); enemyEngineMap.clear(); }
+        function loadAllySounds() {
+            if (!audioCtx) return;
+
+            const urls = {
+                1: 'https://nx-pixel.github.io/vedic_queen_galaxy/sound/follow_me.wav',
+                2: 'https://nx-pixel.github.io/vedic_queen_galaxy/sound/wait.wav',
+                3: 'https://nx-pixel.github.io/vedic_queen_galaxy/sound/attack.wav'
+            };
+
+            for (const [mode, url] of Object.entries(urls)) {
+                fetch(url)
+                    .then(response => response.arrayBuffer())
+                    .then(arrayBuffer => audioCtx.decodeAudioData(arrayBuffer))
+                    .then(audioBuffer => {
+                        allySounds[mode] = audioBuffer;
+                        console.log(`Sound for mode ${mode} loaded.`);
+                    })
+                    .catch(e => console.error(`Error loading sound ${mode}:`, e));
+            }
+        }
+
+        function playAllyCommandSound(mode) {
+            if (!audioCtx || !allySounds[mode]) return;
+
+            const source = audioCtx.createBufferSource();
+            source.buffer = allySounds[mode];
+
+            const gainNode = audioCtx.createGain();
+            gainNode.gain.value = 1.5; // Громкость 150%
+
+            source.connect(gainNode);
+            gainNode.connect(masterGain);
+
+            source.start(0);
+        }
+        // =====================================================================
+        // ===== END SECTION: AUDIO ============================================
+        // =====================================================================
+
+        // =====================================================================
+        // ===== BEGIN SECTION: ORBITAL MECHANICS ==============================
+        // =====================================================================
+        function solveKepler(M, e) { let m = M % TWO_PI; if (m < 0) m += TWO_PI; let E = e < 0.8 ? m : Math.PI; for (let k = 0; k < 12; k++) { const f = E - e * Math.sin(E) - m, fp = 1 - e * Math.cos(E); E -= f / fp; if (Math.abs(f / fp) < 1e-11) break; } return E; }
+        function orbitalBasis(inc, node, argP) { const ci = Math.cos(inc), cO = Math.cos(node), sO = Math.sin(node), cw = Math.cos(argP), sw = Math.sin(argP); const nd = new THREE.Vector3(cO, 0, sO), iq = new THREE.Vector3(-sO, ci, cO); return { P: nd.clone().multiplyScalar(cw).addScaledVector(iq, sw), Q: nd.clone().multiplyScalar(-sw).addScaledVector(iq, cw) }; }
+        function makeOrbitElements(a, e, inc, node, argP, M0) { const { P, Q } = orbitalBasis(inc, node, argP); return { a, e, inclination: inc, node, argPeriapsis: argP, M0, n: Math.sqrt(GRAVITY_MU / (a * a * a)), period: TWO_PI * Math.sqrt(a * a * a / GRAVITY_MU), P, Q }; }
+        function orbitStateAt(el, t, outP, outV) { const M = el.M0 + el.n * t, E = solveKepler(M, el.e), cE = Math.cos(E), sE = Math.sin(E), sq = Math.sqrt(1 - el.e * el.e); outP.copy(el.P).multiplyScalar(el.a * (cE - el.e)).addScaledVector(el.Q, el.a * sq * sE); if (outV) { const f = (el.n * el.a) / (1 - el.e * cE); outV.copy(el.P).multiplyScalar(-f * sE).addScaledVector(el.Q, f * sq * cE); } }
+        function orbitPathPoints(el, seg = 128) { const pts = [], p = el.a * (1 - el.e * el.e); for (let i = 0; i <= seg; i++) { const nu = (i / seg) * TWO_PI, rN = p / (1 + el.e * Math.cos(nu)); pts.push(el.P.clone().multiplyScalar(rN * Math.cos(nu)).addScaledVector(el.Q, rN * Math.sin(nu))); } return pts; }
+        function stateToElements(rVec, vVec) { const r = rVec.length(), vMag = vVec.length(), hVec = new THREE.Vector3().crossVectors(rVec, vVec), hMag = hVec.length(); if (r < 1e-6 || hMag < 1e-6) return null; const vCrossH = new THREE.Vector3().crossVectors(vVec, hVec); const eVec = vCrossH.multiplyScalar(1 / GRAVITY_MU).sub(rVec.clone().normalize()); const e = eVec.length(); const energy = (vMag * vMag) / 2 - GRAVITY_MU / r; const a = Math.abs(energy) < 1e-9 ? Infinity : -GRAVITY_MU / (2 * energy); const eDir = e > 1e-6 ? eVec.clone().normalize() : rVec.clone().normalize(); const hNorm = hVec.clone().normalize(); const qDir = new THREE.Vector3().crossVectors(hNorm, eDir).normalize(); return { r, vMag, hVec, hMag, e, a, energy, eDir, qDir, p: hMag * hMag / GRAVITY_MU }; }
+        // =====================================================================
+        // ===== END SECTION: ORBITAL MECHANICS ================================
+        // =====================================================================
+
+        // =====================================================================
+        // ===== BEGIN SECTION: HEALTH BAR =====================================
+        // =====================================================================
+        function createHealthBar() { const c = document.createElement('canvas'); c.width = 128; c.height = 16; const x = c.getContext('2d'), t = new THREE.CanvasTexture(c); const m = new THREE.SpriteMaterial({ map: t, depthTest: false, depthWrite: false, transparent: true }); const s = new THREE.Sprite(m); s.scale.set(14, 1.75, 1); s.userData = { canvas: c, ctx: x, texture: t }; return s; }
+        function updateHealthBar(sp, hp, mx, bc) { const { canvas: c, ctx: x, texture: t } = sp.userData; x.clearRect(0, 0, c.width, c.height); x.fillStyle = 'rgba(0,0,0,0.7)'; x.fillRect(0, 0, c.width, c.height); x.strokeStyle = 'rgba(255,255,255,0.6)'; x.lineWidth = 2; x.strokeRect(1, 1, c.width - 2, c.height - 2); const r = Math.max(0, hp / mx); x.fillStyle = `rgb(${(bc >> 16) & 0xff},${(bc >> 8) & 0xff},${bc & 0xff})`; x.fillRect(4, 4, (c.width - 8) * r, c.height - 8); x.fillStyle = '#fff'; x.font = 'bold 11px monospace'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(`${hp}/${mx}`, c.width / 2, c.height / 2); t.needsUpdate = true; }
+        // =====================================================================
+        // ===== END SECTION: HEALTH BAR =======================================
+        // =====================================================================
+
+        // =====================================================================
+        // ===== BEGIN SECTION: ASSETS =========================================
+        // =====================================================================
+        registerShip('fighter', {
+            createModel: () => {
+                const g = new THREE.Group();
+                g.add(new THREE.Mesh(new THREE.SphereGeometry(1.5, 10, 10), new THREE.MeshStandardMaterial({ color: 0x777777, emissive: 0x222222, roughness: 0.4, metalness: 0.8 })));
+                const pm = new THREE.MeshStandardMaterial({ color: 0x999999, emissive: 0x111111, metalness: 0.9, roughness: 0.5 });
+                const pg = new THREE.CylinderGeometry(2.5, 2.5, 0.2, 6);
+                const lp = new THREE.Mesh(pg, pm); lp.position.set(-3, 0, 0); lp.rotation.z = Math.PI / 2; g.add(lp);
+                const rp = lp.clone(); rp.position.set(3, 0, 0); g.add(rp);
+                const ck = new THREE.Mesh(new THREE.SphereGeometry(0.7, 8, 8), new THREE.MeshStandardMaterial({ color: 0xaaaaaa, emissive: 0x555555 })); ck.position.set(0, 1, 0); g.add(ck);
+                g.traverse((obj) => { if (obj.isMesh) obj.frustumCulled = false; });
+                return g;
+            },
+            hp: 25, maxHp: 25, hitRadius: 4, score: 100, markerSize: 28,
+            behavior: 'guardian', weaponType: 'default', thrust: 45
+        });
+        registerShip('interceptor', {
+            createModel: () => {
+                const g = new THREE.Group();
+                const bd = new THREE.Mesh(new THREE.ConeGeometry(1.2, 4, 8), new THREE.MeshStandardMaterial({ color: 0x777777, emissive: 0x222233, roughness: 0.3, metalness: 0.9 })); bd.rotation.x = Math.PI / 2; g.add(bd);
+                const wm = new THREE.MeshStandardMaterial({ color: 0x999999, emissive: 0x111122, metalness: 0.95, roughness: 0.4 });
+                const wg = new THREE.BoxGeometry(0.3, 4, 3);
+                const lw = new THREE.Mesh(wg, wm); lw.position.set(-2.2, 0, 0); lw.rotation.z = 0.3; g.add(lw);
+                const rw = lw.clone(); rw.position.set(2.2, 0, 0); rw.rotation.z = -0.3; g.add(rw);
+                const ck = new THREE.Mesh(new THREE.SphereGeometry(0.6, 8, 8), new THREE.MeshStandardMaterial({ color: 0xaaaaaa, emissive: 0x888888 })); ck.position.set(0, 0, 1.2); g.add(ck);
+                g.traverse((obj) => { if (obj.isMesh) obj.frustumCulled = false; });
+                return g;
+            },
+            hp: 40, maxHp: 40, hitRadius: 5, score: 200, markerSize: 36,
+            behavior: 'guardian', weaponType: 'default', thrust: 70
+        });
+        registerShip('destroyer', {
+            createModel: () => {
+                const g = new THREE.Group();
+                const hs = new THREE.Shape(); hs.moveTo(-8, 0); hs.lineTo(8, 0); hs.lineTo(0, 14); hs.lineTo(-8, 0);
+                const hm = new THREE.Mesh(new THREE.ExtrudeGeometry(hs, { depth: 3, bevelEnabled: true, bevelThickness: 0.5, bevelSize: 0.5 }), new THREE.MeshStandardMaterial({ color: 0x777777, emissive: 0x112233, metalness: 0.7, roughness: 0.5 }));
+                hm.rotation.x = Math.PI / 2; hm.position.z = -1.5; g.add(hm);
+                const br = new THREE.Mesh(new THREE.BoxGeometry(4, 2, 3), new THREE.MeshStandardMaterial({ color: 0x999999, emissive: 0x223344, metalness: 0.8 })); br.position.set(0, 0, 8); g.add(br);
+                for (let i = -1; i <= 1; i++) { const en = new THREE.Mesh(new THREE.CylinderGeometry(0.8, 0.8, 2, 8), new THREE.MeshStandardMaterial({ color: 0xcccccc, emissive: 0x88aaff, emissiveIntensity: 1.5 })); en.rotation.x = Math.PI / 2; en.position.set(i * 3, 0, -2); g.add(en); }
+                g.traverse((obj) => { if (obj.isMesh) obj.frustumCulled = false; });
+                return g;
+            },
+            hp: 150, maxHp: 150, hitRadius: 12, score: 500, markerSize: 60, barYOffset: 12,
+            behavior: 'guardian', weaponType: 'heavy_laser', thrust: 25
+        });
+        registerShip('robot', {
+            createModel: () => {
+                const g = new THREE.Group();
+                g.add(new THREE.Mesh(new THREE.SphereGeometry(2, 16, 12), new THREE.MeshStandardMaterial({ color: 0x3388cc, emissive: 0x114466, metalness: 0.9, roughness: 0.3 })));
+                const eye = new THREE.Mesh(new THREE.SphereGeometry(0.6, 10, 10), new THREE.MeshBasicMaterial({ color: 0xff2200 })); eye.position.set(0, 0, 1.9); g.add(eye);
+                const el = new THREE.PointLight(0xff2200, 1, 15); el.position.set(0, 0, 2.2); g.add(el);
+                const ring = new THREE.Mesh(new THREE.TorusGeometry(2.8, 0.2, 8, 24), new THREE.MeshStandardMaterial({ color: 0x66aaff, emissive: 0x224488, metalness: 0.95, roughness: 0.2 })); ring.rotation.x = Math.PI / 2; g.add(ring); g.userData.ring = ring;
+                const cm = new THREE.MeshStandardMaterial({ color: 0x222222, metalness: 0.9 });
+                const cg = new THREE.CylinderGeometry(0.2, 0.2, 1, 6);
+                const cl = new THREE.Mesh(cg, cm); cl.rotation.x = Math.PI / 2; cl.position.set(-1.5, 0, 1.5); g.add(cl);
+                const cr = cl.clone(); cr.position.set(1.5, 0, 1.5); g.add(cr);
+                g.traverse((obj) => { if (obj.isMesh) obj.frustumCulled = false; });
+                return g;
+            },
+            hp: 5, maxHp: 5, hitRadius: 3.5, score: 150, markerSize: 22, barYOffset: 4,
+            behavior: 'orbital_guard', weaponType: 'robot_laser'
+        });
+
+        registerTurret('surface_laser', {
+            createModel: () => { const g = new THREE.Group(); const b = new THREE.Mesh(new THREE.CylinderGeometry(2.2, 2.8, 1.5, 12), new THREE.MeshStandardMaterial({ color: 0x445566, roughness: 0.7, metalness: 0.8 })); b.position.y = 0.75; g.add(b); const th = new THREE.Group(); th.position.y = 1.5; const hd = new THREE.Mesh(new THREE.SphereGeometry(1.8, 12, 10), new THREE.MeshStandardMaterial({ color: 0x667788, emissive: 0x223344, metalness: 0.9, roughness: 0.4 })); th.add(hd); const bm = new THREE.MeshStandardMaterial({ color: 0x333333, metalness: 0.95, roughness: 0.3 }); const bl = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.25, 3.5, 8), bm); bl.rotation.x = Math.PI / 2; bl.position.set(-0.6, 0, 2); th.add(bl); const br = bl.clone(); br.position.set(0.6, 0, 2); th.add(br); const gm = new THREE.MeshBasicMaterial({ color: 0xff2200 }); const gl = new THREE.Mesh(new THREE.SphereGeometry(0.3, 8, 8), gm); gl.position.set(-0.6, 0, 3.7); th.add(gl); const gr = gl.clone(); gr.position.set(0.6, 0, 3.7); th.add(gr); g.add(th); g.userData.turretHead = th; return g; },
+            hp: 5, maxHp: 5, range: 600, damage: 10
+        });
+
+        // --- ВЕДИЧЕСКАЯ ГВАРДИЯ (Уникальные модели) ---
+
+        registerShip('vedic_guardian', {
+            createModel: () => {
+                const g = new THREE.Group();
+                // Основной корпус - вытянутая капля
+                const bodyMat = new THREE.MeshStandardMaterial({ color: 0xffd700, emissive: 0xaa6600, roughness: 0.2, metalness: 1.0 });
+                const body = new THREE.Mesh(new THREE.ConeGeometry(1.5, 4, 8), bodyMat);
+                body.rotation.x = Math.PI / 2;
+                g.add(body);
+
+                // "Крылья" лотоса
+                const wingMat = new THREE.MeshStandardMaterial({ color: 0x00ffff, emissive: 0x0088aa, transparent: true, opacity: 0.9 });
+                const wingGeo = new THREE.BoxGeometry(0.2, 3, 1.5);
+                const lw = new THREE.Mesh(wingGeo, wingMat);
+                lw.position.set(-1.8, 0, 0.5);
+                lw.rotation.z = 0.4;
+                g.add(lw);
+                const rw = lw.clone();
+                rw.position.set(1.8, 0, 0.5);
+                rw.rotation.z = -0.4;
+                g.add(rw);
+
+                // Свечение кабины
+                const core = new THREE.Mesh(new THREE.SphereGeometry(0.8, 8, 8), new THREE.MeshBasicMaterial({ color: 0xffffff }));
+                core.position.set(0, 0.5, 1);
+                g.add(core);
+                g.traverse((obj) => { if (obj.isMesh) obj.frustumCulled = false; });
+                return g;
+            },
+            hp: 60, maxHp: 60, hitRadius: 4, score: 150, markerSize: 28,
+            behavior: 'guardian', weaponType: 'default', thrust: 60, guardTarget: 'player'
+        });
+
+        registerShip('vedic_sentinel', {
+            createModel: () => {
+                const g = new THREE.Group();
+                // Двойной корпус
+                const mat = new THREE.MeshStandardMaterial({ color: 0xeebb00, emissive: 0x885500, roughness: 0.3, metalness: 0.9 });
+                const left = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 5, 8), mat);
+                left.rotation.x = Math.PI / 2; left.position.set(-1.5, 0, 0); g.add(left);
+                const right = left.clone(); right.position.set(1.5, 0, 0); g.add(right);
+
+                // Энергетическое кольцо
+                const ring = new THREE.Mesh(new THREE.TorusGeometry(2.5, 0.3, 8, 24), new THREE.MeshBasicMaterial({ color: 0x00ffcc }));
+                ring.position.z = -1;
+                g.add(ring);
+                g.traverse((obj) => { if (obj.isMesh) obj.frustumCulled = false; });
+                return g;
+            },
+            hp: 90, maxHp: 90, hitRadius: 6, score: 300, markerSize: 36,
+            behavior: 'guardian', weaponType: 'default', thrust: 55, guardTarget: 'player'
+        });
+
+        registerShip('vedic_praetorian', {
+            createModel: () => {
+                const g = new THREE.Group();
+                // Массивный центральный блок
+                const mat = new THREE.MeshStandardMaterial({ color: 0xd4af37, emissive: 0x664400, roughness: 0.4, metalness: 0.8 });
+                const center = new THREE.Mesh(new THREE.BoxGeometry(4, 6, 8), mat);
+                center.rotation.x = Math.PI / 2; g.add(center);
+
+                // Боковые стабилизаторы
+                const side = new THREE.Mesh(new THREE.BoxGeometry(2, 4, 6), new THREE.MeshStandardMaterial({ color: 0x00aaff, emissive: 0x004488 }));
+                side.position.set(-4, 0, 0); g.add(side);
+                const side2 = side.clone(); side2.position.set(4, 0, 0); g.add(side2);
+
+                // Главное орудие спереди
+                const cannon = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.8, 4, 8), new THREE.MeshBasicMaterial({ color: 0xffaa00 }));
+                cannon.rotation.x = Math.PI / 2; cannon.position.set(0, 0, 5); g.add(cannon);
+                g.traverse((obj) => { if (obj.isMesh) obj.frustumCulled = false; });
+                return g;
+            },
+            hp: 250, maxHp: 250, hitRadius: 10, score: 800, markerSize: 60, barYOffset: 12,
+            behavior: 'guardian', weaponType: 'heavy_laser', thrust: 40, guardTarget: 'player'
+        });
+
+        registerProjectile('default', { color: 0xffaa00, speed: 10 });
+        registerProjectile('heavy_laser', { color: 0x00ff00, speed: 10 });
+        registerProjectile('robot_laser', { color: 0x00ccff, speed: 11 });
+        // =====================================================================
+        // ===== END SECTION: ASSETS ===========================================
+        // =====================================================================
+
+        // =====================================================================
+        // ===== BEGIN SECTION: BEHAVIORS ======================================
+        // =====================================================================
+        function solveThrust(vDesired, vCurrent, gravity, maxThrust) {
+            const correction = new THREE.Vector3().subVectors(vDesired, vCurrent);
+            const n = correction.clone().normalize();
+            const ndg = n.dot(gravity);
+            const g2 = gravity.lengthSq();
+            const T2 = maxThrust * maxThrust;
+            const disc = ndg * ndg - g2 + T2;
+            let thrustVec = new THREE.Vector3();
+            if (disc >= 0) {
+                const sqrtDisc = Math.sqrt(disc);
+                const k1 = ndg + sqrtDisc;
+                const k2 = ndg - sqrtDisc;
+                let k = k1 > 0 ? k1 : (k2 > 0 ? k2 : 0);
+                thrustVec.copy(n).multiplyScalar(k).sub(gravity);
+            } else {
+                thrustVec.copy(n).multiplyScalar(maxThrust);
+            }
+            return thrustVec;
+        }
+
+        registerBehavior('orbital_guard', (entity, delta, ctx) => {
+            const el = entity.userData.orbit; if (!el) return;
+            orbitStateAt(el, ctx.simTime, _rlp, _rlv);
+            entity.position.copy(_rlp); entity.userData.localVelocity.copy(_rlv);
+            if (entity.userData.ring) entity.userData.ring.rotation.z += 2 * delta;
+            entity.getWorldPosition(_rwp);
+            _rwv.copy(_rlv).applyQuaternion(ctx.dsQuat || new THREE.Quaternion());
+            const { target, dist: dtp } = findNearestEnemy(entity, ctx);
+            if (!target) return;
+            const dpw = _tvA.subVectors(target.position, _rwp).normalize();
+            const dsQuatInv = (ctx.dsQuat || new THREE.Quaternion()).clone().invert();
+            const dpl = _tvB.copy(dpw).applyQuaternion(dsQuatInv);
+            entity.quaternion.slerp(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), dpl), Math.min(1, 5 * delta));
+            entity.userData.shootCooldown -= delta;
+            if (entity.userData.shootCooldown <= 0 && dtp < 400) {
+                entity.userData.shootCooldown = 1 + Math.random() * 1.5;
+                const sp = _rwp.clone(), dp = new THREE.Vector3().subVectors(target.position, sp).normalize();
+                dp.x += (Math.random() - 0.5) * 0.08; dp.y += (Math.random() - 0.5) * 0.08; dp.z += (Math.random() - 0.5) * 0.08; dp.normalize();
+                const ry = new THREE.Ray(sp, dp), cp = new THREE.Vector3();
+                ry.closestPointToPoint(ctx.dsPos, cp);
+                if (!(cp.distanceTo(ctx.dsPos) < ctx.dsRadius && cp.distanceTo(sp) > 0.1)) {
+                    spawnProjectile(sp, dp, 0x00ccff, 11, true, entity); playLaserSound(true);
+                    if (dtp < 300 && Math.random() < 0.08 + (300 - dtp) / 300 * 0.15) {
+                        if (target.faction === 'player') takeDamage(3 + Math.floor(Math.random() * 5));
+                        else if (target.userData && target.userData.alive) damageShip(target, 3 + Math.floor(Math.random() * 5), entity.userData.faction);
+                    }
+                }
+            }
+            const eye = entity.children[1]; if (eye && eye.material) eye.scale.setScalar(1 + Math.sin(ctx.time * 5) * 0.15);
+        });
+
+        // ★ GUARDIAN: Универсальный защитник с поддержкой режимов
+        registerBehavior('guardian', (entity, delta, ctx) => {
+            const d = entity.userData;
+
+            // ★ CHANGED: Если это не союзник игрока, игнорируем allyMode и работаем как обычный guardian
+            const isAlly = (d.faction === 'vedic_squad');
+            const currentMode = isAlly ? allyMode : 1; // Для врагов всегда режим 1 (атака/патруль)
+
+            const myPos = entity.position;
+            const myVel = d.velocity;
+            const MAX_THRUST = d.thrust || 40;
+            const SAFE_DIST = d.type.includes('destroyer') ? 70 : 40;
+            const ATTACK_RANGE = 600;
+
+            let targetPoint = null;
+            let isAvoiding = false;
+            let enemy = null;
+            let distToEnemy = Infinity;
+
+            // 1. ИЗБЕЖАНИЕ СТОЛКНОВЕНИЙ (Всегда активно)
+            for (const other of ctx.allUnits) {
+                if (other === entity || !other.userData.alive) continue;
+                if (areAllies(entity.userData.faction, other.userData.faction)) continue;
+                const dist = myPos.distanceTo(other.position);
+                if (dist < SAFE_DIST) {
+                    const awayDir = new THREE.Vector3().subVectors(myPos, other.position).normalize();
+                    targetPoint = myPos.clone().addScaledVector(awayDir, 200);
+                    isAvoiding = true;
+                    break;
+                }
+            }
+
+            // Избегание игрока (если не охраняем его)
+            if (!targetPoint && d.guardTarget !== 'player') {
+                const distToPlayer = myPos.distanceTo(ctx.playerPos);
+                if (distToPlayer < SAFE_DIST) {
+                    const awayDir = new THREE.Vector3().subVectors(myPos, ctx.playerPos).normalize();
+                    targetPoint = myPos.clone().addScaledVector(awayDir, 200);
+                    isAvoiding = true;
+                }
+            }
+
+            // 2. ВЫБОР ЦЕЛИ
+if (!targetPoint) {
+    const searchResult = findNearestEnemy(entity, ctx);
+    enemy = searchResult.target;
+    distToEnemy = searchResult.dist;
+
+    // ★ ЛОГИКА ДЛЯ СОЮЗНИКОВ (читаем allyMode)
+    if (isAlly) {
+        if (allyMode === 1) {
+            // РЕЖИМ 1: ЭСКОРТ (Следуем за игроком, стреляем только если враг близко)
+            const idx = d.swarmIndex || 0;
+            const t = ctx.time;
+            const goldenAngle = Math.PI * (3 - Math.sqrt(5));
+            const theta = goldenAngle * idx + t * 0.2;
+            const phi = Math.acos(1 - 2 * (idx + 0.5) / 5);
+            const formR = 60;
+            const localOffset = new THREE.Vector3(
+                formR * Math.sin(phi) * Math.cos(theta),
+                formR * Math.sin(phi) * Math.sin(theta),
+                formR * Math.cos(phi)
+            );
+            targetPoint = ctx.playerPos.clone().add(localOffset);
+            // В этом режиме мы НЕ летим к врагу, даже если он найден.
+            // Стрельба обрабатывается ниже отдельно.
+
+        } else if (allyMode === 2) {
+            // РЕЖИМ 2: ОЖИДАНИЕ (Стоим на месте, атакуем если прилетели враги)
+            if (enemy && distToEnemy < ATTACK_RANGE) {
+                targetPoint = enemy.position.clone();
+            } else {
+                targetPoint = myPos.clone(); // Удерживаем текущую позицию
+            }
+
+        } else if (allyMode === 3) {
+            // РЕЖИМ 3: АТАКА (Летим к ближайшему врагу в радиусе обнаружения)
+            if (enemy && distToEnemy < 1500) {
+                targetPoint = enemy.position.clone();
+            } else {
+                // Если врагов нет, возвращаемся к игроку
+                targetPoint = ctx.playerPos.clone();
+            }
+        }
+    }
+    // ★ ЛОГИКА ДЛЯ ВРАГОВ (всегда одна и та же, игнорирует allyMode)
+    else {
+        if (enemy && distToEnemy < ATTACK_RANGE) {
+            // Атака
+            targetPoint = enemy.position.clone();
+        } else {
+            // Патруль вокруг планеты
+            const idx = d.swarmIndex || 0;
+            const t = ctx.time;
+            const goldenAngle = Math.PI * (3 - Math.sqrt(5));
+            const theta = goldenAngle * idx + t * 0.2;
+            const phi = Math.acos(1 - 2 * (idx + 0.5) / 5);
+            const formR = 300;
+            const localOffset = new THREE.Vector3(
+                formR * Math.sin(phi) * Math.cos(theta),
+                formR * Math.sin(phi) * Math.sin(theta),
+                formR * Math.cos(phi)
+            );
+            targetPoint = ctx.dsPos.clone().add(localOffset);
+        }
+    }
+}
+
+            if (!targetPoint) return;
+
+            // 3. ФИЗИКА (Без изменений)
+            const toTarget = new THREE.Vector3().subVectors(targetPoint, myPos);
+            const distToTarget = toTarget.length();
+            const approachSpeed = Math.min(distToTarget * 0.5, MAX_THRUST * 2);
+            const vDesired = toTarget.normalize().multiplyScalar(approachSpeed);
+
+            const toCenter = new THREE.Vector3().subVectors(ctx.dsPos, myPos);
+            const distToCenter = toCenter.length();
+            if (distToCenter < ctx.dsRadius + 100) {
+                const upVector = toCenter.clone().negate().normalize();
+                const dot = vDesired.dot(upVector);
+                if (dot < 0) {
+                    const projection = upVector.clone().multiplyScalar(dot);
+                    vDesired.sub(projection);
+                    if (vDesired.length() < 5) {
+                        const tangent = new THREE.Vector3().crossVectors(upVector, new THREE.Vector3(0,1,0)).normalize();
+                        if (tangent.lengthSq() > 0.01) vDesired.copy(tangent).multiplyScalar(20);
+                    }
+                }
+            }
+
+            const gravity = new THREE.Vector3();
+            if (distToCenter > 1) {
+                const gMag = ctx.gravityMu / (distToCenter * distToCenter);
+                gravity.copy(toCenter.normalize()).multiplyScalar(gMag);
+            }
+
+            const thrustVec = solveThrust(vDesired, myVel, gravity, MAX_THRUST);
+            const acceleration = new THREE.Vector3().addVectors(thrustVec, gravity);
+            myVel.addScaledVector(acceleration, delta);
+            myPos.addScaledVector(myVel, delta);
+
+            if (myVel.length() > 0.5) {
+                entity.quaternion.slerp(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), myVel.clone().normalize()), 0.1);
+            }
+
+            // 4. СТРЕЛЬБА
+            // ★ CHANGED: В режиме 1 (Эскорт) стреляем только если враг < 400м
+            // В режиме 2 (Ожидание) стреляем если враг < 600м (радиус активации)
+            // В режиме 3 (Атака) стреляем если враг < 600м
+            let fireRange = 400;
+            if (currentMode === 2 || currentMode === 3) fireRange = 600;
+
+            if (!isAvoiding && enemy && distToEnemy < fireRange) {
+                d.shootCooldown -= delta;
+                if (d.shootCooldown <= 0) {
+                    d.shootCooldown = 1.0 + Math.random() * 1.5;
+                    const sp = new THREE.Vector3();
+                    entity.getWorldPosition(sp);
+                    const dp = new THREE.Vector3().subVectors(enemy.position, sp).normalize();
+                    dp.x += (Math.random() - 0.5) * 0.05;
+                    dp.y += (Math.random() - 0.5) * 0.05;
+                    dp.z += (Math.random() - 0.5) * 0.05;
+                    const projCfg = GameRegistry.projectiles[d.weaponType || 'default'];
+                    spawnProjectile(sp, dp, projCfg ? projCfg.color : 0xffaa00, projCfg ? projCfg.speed : 10, true, entity);
+                    playLaserSound(d.faction !== 'vedic_squad');
+                    if (enemy.userData && enemy.userData.alive) damageShip(enemy, 1, entity.userData.faction);
+                }
+            }
+
+            if (distToCenter < ctx.dsRadius + 2) {
+                d.alive = false;
+                if (d.type === 'robot') { robotGroup.remove(entity); const ri = robots.findIndex(r => r.mesh === entity); if (ri >= 0) robots.splice(ri, 1); }
+                else fleetGroup.remove(entity);
+                const fi = fleet.indexOf(entity); if (fi >= 0) fleet.splice(fi, 1);
+                createExplosion(myPos, 0xffaa00, 2);
+                checkVictory();
+            }
+        });
+        // =====================================================================
+        // ===== END SECTION: BEHAVIORS ========================================
+        // =====================================================================
+
+        // =====================================================================
+        // ===== BEGIN SECTION: PLANET CONFIGS =================================
+        // =====================================================================
+        registerPlanet('saturn_prime', {
+            name: 'Сатурн Прайм', radius: 200, gravityMu: 2.4e6, color: 0xd4a574,
+            position: new THREE.Vector3(0, 0, -800),
+            createVisuals: (radius) => {
+                const group = new THREE.Group();
+                group.add(new THREE.Mesh(new THREE.SphereGeometry(radius, 64, 48), new THREE.MeshStandardMaterial({ color: 0xd4a574, roughness: 0.8, metalness: 0.1, emissive: 0x332211 })));
+                group.add(new THREE.Mesh(new THREE.SphereGeometry(radius * 1.02, 48, 32), new THREE.MeshBasicMaterial({ color: 0xffcc88, transparent: true, opacity: 0.15, side: THREE.BackSide, blending: THREE.AdditiveBlending, depthWrite: false })));
+                [{ inner: 1.3, outer: 1.6, color: 0xc8a878, opacity: 0.7 }, { inner: 1.65, outer: 2.1, color: 0xe8c898, opacity: 0.85 }, { inner: 2.15, outer: 2.18, color: 0x111111, opacity: 0.3 }, { inner: 2.2, outer: 2.7, color: 0xd4b888, opacity: 0.6 }, { inner: 2.75, outer: 2.9, color: 0xaa9070, opacity: 0.25 }].forEach(layer => {
+                    const ring = new THREE.Mesh(new THREE.RingGeometry(radius * layer.inner, radius * layer.outer, 128), new THREE.MeshStandardMaterial({ color: layer.color, side: THREE.DoubleSide, transparent: true, opacity: layer.opacity, roughness: 0.9, emissive: new THREE.Color(layer.color).multiplyScalar(0.1) })); ring.rotation.x = -Math.PI / 2; ring.rotation.y = 0.15; group.add(ring);
+                });
+                for (let i = 0; i < 12; i++) { const bandY = (Math.random() - 0.5) * radius * 1.6; const shade = 0.7 + Math.random() * 0.3; const band = new THREE.Mesh(new THREE.TorusGeometry(Math.sqrt(radius * radius - bandY * bandY) * 0.99, 3 + Math.random() * 8, 8, 64), new THREE.MeshStandardMaterial({ color: new THREE.Color(0.83 * shade, 0.65 * shade, 0.45 * shade), roughness: 0.9, transparent: true, opacity: 0.4 })); band.position.y = bandY; band.rotation.x = Math.PI / 2; group.add(band); }
+                group.traverse(o => { if (o.isMesh && o.material && 'fog' in o.material) o.material.fog = false; });
+                return group;
+            },
+            defense: {
+                // Роботы-защитники (разумное количество)
+                robots: [{ count: 10, orbitRadius: 371 }],
+
+                // Сбалансированный флот (всего 40 кораблей + 10 роботов = 50 юнитов)
+                fleet: [
+                    // Основная ударная сила
+                    { type: 'fighter', count: 10, faction: 'imperial', spawnPos: { x: 0, y: 0, z: 0 } },
+
+                    // Быстрый ответ
+                    { type: 'interceptor', count: 12, faction: 'imperial', spawnPos: { x: 0, y: 0, z: 0 } },
+
+                    // Тяжелая поддержка
+                    { type: 'destroyer', count: 8, faction: 'imperial', spawnPos: { x: 0, y: 0, z: 0 } }
+                ],
+
+                // Турели на поверхности
+                turrets: { type: 'surface_laser', count: 12 },
+
+                // Твой эскорт
+                alliedFleet: [
+                    { type: 'vedic_guardian', count: 5, faction: 'vedic_squad', spawnPos: { x: 0, y: 0, z: 0 } },
+                    { type: 'vedic_sentinel', count: 5, faction: 'vedic_squad', spawnPos: { x: 0, y: 0, z: 0 } },
+                    { type: 'vedic_praetorian', count: 3, faction: 'vedic_squad', spawnPos: { x: 0, y: 0, z: 0 } }
+                ]
+            }
+        });
+        // =====================================================================
+        // ===== END SECTION: PLANET CONFIGS ===================================
+        // =====================================================================
+
+        // =====================================================================
+        // ===== BEGIN SECTION: FACTORIES ======================================
+        // =====================================================================
+        function createShip(type, pos, factionOverride) {
+          const asset = GameRegistry.ships[type];
+          if (!asset) { console.error(`Ship "${type}" not in registry`); return null; }
+          const m = asset.createModel(); m.position.copy(pos);
+          let barColor, cornerColor;
+          const faction = factionOverride || asset.faction || 'neutral';
+          if (faction === 'imperial') { barColor = 0xffaa00; cornerColor = '#ff2222'; }
+          else if (faction === 'vedic_squad') { barColor = 0x00ff88; cornerColor = '#00ff88'; }
+          else { barColor = 0xffffff; cornerColor = '#ffffff'; }
+          const hb = createHealthBar(); hb.position.set(0, asset.barYOffset || 6, 0); m.add(hb);
+          m.userData = {
+              type, health: asset.hp, maxHealth: asset.maxHp, speed: asset.speed || (0.4 + Math.random() * 0.4),
+              orbitAngle: Math.random() * TWO_PI, orbitRadius: 80 + Math.random() * 80, orbitHeight: (Math.random() - 0.5) * 40,
+              velocity: new THREE.Vector3(), shootCooldown: Math.random() * 2, alive: true, hitRadius: asset.hitRadius,
+              healthBar: hb, barColor: barColor, cornerColor: cornerColor, behaviorType: asset.behavior || 'guardian',
+              weaponType: asset.weaponType || 'default', faction, guardTarget: asset.guardTarget || 'planet', thrust: asset.thrust || 40
+          };
+          updateHealthBar(hb, asset.hp, asset.maxHp, barColor);
+          fleetGroup.add(m); fleet.push(m); createEnemyEngine(m); return m;
+      }
+        function spawnSurfaceTurrets(config) {
+            surfaceTurrets.forEach(t => { if (t.mesh.parent) t.mesh.parent.remove(t.mesh); }); surfaceTurrets.length = 0;
+            while (surfaceTurretGroup.children.length) surfaceTurretGroup.remove(surfaceTurretGroup.children[0]);
+            const turretAsset = GameRegistry.turrets[config.type]; if (!turretAsset) return;
+            for (let i = 0; i < (config.count || 8); i++) {
+                const th = Math.random() * TWO_PI, ph = Math.random() * Math.PI * 0.35;
+                const nl = new THREE.Vector3(Math.sin(ph) * Math.cos(th), Math.sin(ph) * Math.sin(th), Math.cos(ph));
+                const lp = nl.clone().multiplyScalar(DS_R);
+                const m = turretAsset.createModel(); m.position.copy(lp); m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), nl);
+                m.traverse(c => { c.userData.turretRoot = m; }); surfaceTurretGroup.add(m);
+                surfaceTurrets.push({ mesh: m, normal: nl.clone(), localPos: lp.clone(), health: turretAsset.hp || 5, maxHealth: turretAsset.maxHp || 5, alive: true, shootCooldown: 1 + Math.random() * 2, turretHead: m.userData.turretHead, healthBar: null, range: turretAsset.range || 600, damage: turretAsset.damage || 10 });
+            }
+            surfaceTurrets.forEach(t => { const b = createHealthBar(); b.scale.set(8, 1, 1); b.position.set(0, 6, 0); t.mesh.add(b); t.healthBar = b; updateHealthBar(b, t.health, t.maxHealth, 0xff4400); });
+        }
+        function spawnRobots(robotConfigs) {
+            robots.forEach(r => { if (r.mesh.parent) r.mesh.parent.remove(r.mesh); const i = fleet.indexOf(r.mesh); if (i >= 0) fleet.splice(i, 1); if (enemyEngineMap.has(r.mesh)) { const n = enemyEngineMap.get(r.mesh); try { n.osc.stop(); } catch (e) {} n.gain.disconnect(); enemyEngineMap.delete(r.mesh); } });
+            robots.length = 0; while (robotGroup.children.length) robotGroup.remove(robotGroup.children[0]);
+            const robotAsset = GameRegistry.ships['robot']; if (!robotAsset) return;
+            robotConfigs.forEach(group => {
+                for (let i = 0; i < group.count; i++) {
+                    const m = robotAsset.createModel();
+                    const e = Math.random() * 0.1, a = (group.orbitRadius || 371) / (1 + e * e / 2) + (Math.random() - 0.5) * 24;
+                    const el = makeOrbitElements(a, e, (Math.random() - 0.5) * 0.7, Math.random() * TWO_PI, Math.random() * TWO_PI, Math.random() * TWO_PI);
+                    orbitStateAt(el, simTime, _rlp, _rlv); m.position.copy(_rlp);
+                    const hb = createHealthBar(); hb.scale.set(8, 1, 1); hb.position.set(0, 4, 0); m.add(hb);
+                    updateHealthBar(hb, robotAsset.hp, robotAsset.maxHp, robotAsset.barColor);
+                    m.userData = { type: 'robot', health: robotAsset.hp, maxHealth: robotAsset.maxHp, alive: true, hitRadius: robotAsset.hitRadius, healthBar: hb, barColor: robotAsset.barColor, orbit: el, localVelocity: _rlv.clone(), shootCooldown: Math.random() * 2, behaviorType: 'orbital_guard', weaponType: 'robot_laser', faction: robotAsset.faction || 'imperial', guardTarget: 'planet' };
+                    robotGroup.add(m); fleet.push(m); robots.push({ mesh: m, userData: m.userData, path: orbitPathPoints(el, 160) }); createEnemyEngine(m);
+                }
+            });
+        }
+        function spawnFleet(fleetConfig) {
+            const nonRobots = fleet.filter(e => e.userData.type !== 'robot');
+            nonRobots.forEach(e => { if (e.parent) e.parent.remove(e); });
+            fleet.length = 0;
+            robots.forEach(r => { if (r.userData.alive) fleet.push(r.mesh); });
+            stopAllEnemyEngines();
+            robots.forEach(r => { if (r.userData.alive) createEnemyEngine(r.mesh); });
+            fleetConfig.forEach(group => {
+    for (let i = 0; i < group.count; i++) {
+        let pos;
+        const asset = GameRegistry.ships[group.type];
+
+        if (asset && asset.guardTarget === 'planet') {
+            const u = Math.random();
+            const v = Math.random();
+            const theta = 2 * Math.PI * u;
+            const phi = Math.acos(2 * v - 1);
+
+            // Многослойная оборона
+            let altitudeBase = 300;
+            if (group.type === 'fighter') altitudeBase = 300 + (i % 5) * 40; // 5 слоев истребителей
+            if (group.type === 'interceptor') altitudeBase = 600 + (i % 3) * 50;
+            if (group.type === 'destroyer') altitudeBase = 1000;
+
+            const patrolRadius = DS_R + altitudeBase;
+
+            const x = patrolRadius * Math.sin(phi) * Math.cos(theta);
+            const y = patrolRadius * Math.sin(phi) * Math.sin(theta);
+            const z = patrolRadius * Math.cos(phi);
+
+            pos = DS_POS.clone().add(new THREE.Vector3(x, y, z));
+        } else {
+            pos = new THREE.Vector3(
+                group.spawnPos.x + (Math.random() - 0.5) * 50,
+                group.spawnPos.y + (Math.random() - 0.5) * 50,
+                group.spawnPos.z + (Math.random() - 0.5) * 50
+            );
+        }
+        createShip(group.type, pos, group.faction);
+    }
+});
+        }
+        function spawnAlliedSquad(alliedConfig) {
+            if (!alliedConfig) return;
+            alliedConfig.forEach(group => {
+                for (let i = 0; i < group.count; i++) {
+                    const u = Math.random(), v = Math.random();
+                    const theta = 2 * Math.PI * u, phi = Math.acos(2 * v - 1);
+                    const r = 60;
+                    const offset = new THREE.Vector3(r * Math.sin(phi) * Math.cos(theta), r * Math.sin(phi) * Math.sin(theta), r * Math.cos(phi));
+                    offset.applyQuaternion(camera.quaternion);
+                    const pos = camera.position.clone().add(offset);
+                    const ship = createShip(group.type, pos, group.faction);
+                    if (ship) {
+                        ship.userData.swarmIndex = i;
+                        ship.userData.velocity.set(0, 0, 0);
+                    }
+                }
+            });
+        }
+        // =====================================================================
+        // ===== END SECTION: FACTORIES ========================================
+        // =====================================================================
+
+        // =====================================================================
+        // ===== BEGIN SECTION: DAMAGE / VICTORY ===============================
+        // =====================================================================
+        // ★ ИСПРАВЛЕНИЕ 3: damageShip — гарантированный звук взрыва
+        function damageShip(en, amt, attackerFaction) {
+            if (!en || !en.userData || !en.userData.healthBar) return false;
+            if (attackerFaction && en.userData.faction && !areEnemies(attackerFaction, en.userData.faction)) return false;
+            en.userData.health -= amt; if (en.userData.health < 0) en.userData.health = 0;
+            updateHealthBar(en.userData.healthBar, en.userData.health, en.userData.maxHealth, en.userData.barColor);
+            if (en.userData.health <= 0) {
+                en.userData.alive = false; const wp = new THREE.Vector3(); en.getWorldPosition(wp);
+                if (en.userData.type === 'robot') { robotGroup.remove(en); const ri = robots.findIndex(r => r.mesh === en); if (ri >= 0) robots.splice(ri, 1); } else fleetGroup.remove(en);
+                const fi = fleet.indexOf(en); if (fi >= 0) fleet.splice(fi, 1);
+                const asset = GameRegistry.ships[en.userData.type];
+                if (attackerFaction === 'player' || attackerFaction === 'vedic_squad') { score += asset ? (asset.score || 100) : 100; scoreEl.textContent = `ОЧКИ: ${score}`; }
+
+                const isBig = en.userData.type.includes('destroyer') || en.userData.type.includes('praetorian');
+                createExplosion(wp, 0xffaa00, isBig ? 3 : 1.5);
+
+                // ★ FIX: Громкий звук взрыва для ВСЕХ кораблей
+                if (isBig) {
+                    playBigExplosionSound();
+                } else {
+                    playExplosionSound(1.5);
+                }
+
+                checkVictory();
+                return true;
+            }
+            return false;
+        }
+        function damageTurret(t, amt) { if (!t.alive) return false; t.health -= amt; if (t.health < 0) t.health = 0; updateHealthBar(t.healthBar, t.health, t.maxHealth, 0xff4400); if (t.health <= 0) { t.alive = false; const wp = new THREE.Vector3(); t.mesh.getWorldPosition(wp); if (t.mesh.parent) t.mesh.parent.remove(t.mesh); score += 250; scoreEl.textContent = `ОЧКИ: ${score}`; createExplosion(wp.clone(), 0xff6600, 2); playExplosionSound(1.5); checkVictory(); return true; } return false; }
+
+        // ★ MODIFIED: Проверка победы запускает диалог, а не стоп-экран сразу
+        // ★ ИСПРАВЛЕНИЕ 2: checkVictory — НЕ блокирует управление
+        function checkVictory() {
+            if (victoryAchieved) return;
+
+            const enemiesAlive = fleet.filter(e => e.userData.alive && areEnemies(e.userData.faction, 'player')).length;
+            const turretsAlive = surfaceTurrets.filter(t => t.alive).length;
+
+            if (enemiesAlive === 0 && turretsAlive === 0) {
+                victoryAchieved = true;
+
+                // ★ FIX: НЕ останавливаем игру! Только убираем индикатор огня
+                lmbHeld = false;
+                fireInd.style.display = 'none';
+
+                // Запускаем финальный диалог ПОД активной игрой
+                runDialogueSequence(victoryDialogue, () => {
+                    // Через 10 секунд после окончания диалога показываем экран победы
+                    setTimeout(() => {
+                        gameActive = false;
+                        stopPlayerEngineSound();
+                        stopAllEnemyEngines();
+                        if (document.pointerLockElement) document.exitPointerLock();
+                        victoryEl.style.display = 'block';
+                        document.body.style.cursor = 'default';
+                    }, 10000);
+                });
+            }
+        }
+
+        function takeDamage(amt) { if (gameOver ) return; health -= amt; if (health < 0) health = 0; healthEl.textContent = `❤️ HP: ${health}`; damageFlashEl.style.opacity = '1'; setTimeout(() => { damageFlashEl.style.opacity = '0'; }, 100); playHitSound(); if (health <= 0) endGame(); }
+        function endGame() { gameOver = true; gameActive = false; lmbHeld = rmbHeld = false; fireInd.style.display = 'none'; stopPlayerEngineSound(); stopAllEnemyEngines(); if (document.pointerLockElement) document.exitPointerLock(); gameOverEl.style.display = 'block'; document.body.style.cursor = 'default'; }
+        // =====================================================================
+        // ===== END SECTION: DAMAGE / VICTORY =================================
+        // =====================================================================
+
+        // =====================================================================
+        // ===== BEGIN SECTION: SHOOTING =======================================
+        // =====================================================================
+        function playerShoot() { if (!gameActive || gameOver  || ammoBullets <= 0) return; ammoBullets--; updateAmmoHUD(); const dir = new THREE.Vector3(0, 0, -1).applyQuaternion(camera.quaternion); const mwp = camera.position.clone().add(MUZZLE_OFF.clone().applyQuaternion(camera.quaternion)); const spAlong = shipVelocity.dot(dir); spawnProjectile(mwp, dir, 0xff2200, Math.max(BASE_PROJ_SPEED, BASE_PROJ_SPEED + spAlong), false, 'player'); playLaserSound(false); const fl = new THREE.Mesh(new THREE.SphereGeometry(0.5, 8, 8), new THREE.MeshBasicMaterial({ color: 0xff4400, transparent: true, opacity: 1 })); fl.position.copy(mwp); scene.add(fl); beams.push({ mesh: fl, life: 0.08, maxLife: 0.08 }); const fm = []; fleet.forEach(en => { if (en.userData.alive) en.traverse(c => { if (c.isMesh) fm.push(c); }); }); const its = raycaster.intersectObjects(fm, false); if (its.length > 0) { let ho = its[0].object; while (ho.parent && !fleet.includes(ho)) ho = ho.parent; if (fleet.includes(ho) && ho.userData.alive) { createExplosion(its[0].point.clone(), 0xffaa00, 0.7); damageShip(ho, 1, 'player'); return; } } const tm = []; surfaceTurrets.forEach(t => { if (t.alive) t.mesh.traverse(c => { if (c.isMesh) tm.push(c); }); }); const ti = raycaster.intersectObjects(tm, false); if (ti.length > 0) { const hm = ti[0].object, tr = hm.userData.turretRoot; if (tr) { const t = surfaceTurrets.find(x => x.mesh === tr && x.alive); if (t) { createExplosion(ti[0].point.clone(), 0xffaa00, 0.7); damageTurret(t, 1); } } } }
+        function fireRocket() { if (!gameActive || gameOver  || ammoRockets <= 0) return; ammoRockets--; updateAmmoHUD(); const cd = new THREE.Vector3(0, 0, -1).applyQuaternion(camera.quaternion).normalize(); const rsp = camera.position.clone().addScaledVector(cd, 2); const rg = new THREE.Group(); const body = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.35, 2, 8), new THREE.MeshStandardMaterial({ color: 0xcccccc, metalness: 0.9, roughness: 0.3 })); body.rotation.x = Math.PI / 2; rg.add(body); const ns = new THREE.Mesh(new THREE.ConeGeometry(0.35, 0.8, 8), new THREE.MeshStandardMaterial({ color: 0xff3300, emissive: 0xaa1100, metalness: 0.8, roughness: 0.3 })); ns.rotation.x = -Math.PI / 2; ns.position.z = -1.3; rg.add(ns); const nz = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.5, 0.3, 8), new THREE.MeshStandardMaterial({ color: 0x333333, emissive: 0x553300, metalness: 0.7 })); nz.rotation.x = Math.PI / 2; nz.position.z = 1.15; rg.add(nz); const gl = new THREE.Mesh(new THREE.SphereGeometry(0.6, 8, 8), new THREE.MeshBasicMaterial({ color: 0xffaa00, transparent: true, opacity: 0.7, blending: THREE.AdditiveBlending })); gl.position.z = 1.3; rg.add(gl); rg.position.copy(rsp); rg.quaternion.copy(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, -1), cd)); scene.add(rg); rockets.push({ mesh: rg, direction: cd.clone(), speed: 5, maxSpeed: 10, acceleration: 2, life: 15, trailTimer: 0, trailParticles: [], armTime: 0.5, age: 0 }); playRocketSound(); }
+        function spawnProjectile(origin, dir, color, speed, isEnemy, owner) { const m = new THREE.Mesh(new THREE.SphereGeometry(0.4, 10, 10), new THREE.MeshBasicMaterial({ color })); m.position.copy(origin); scene.add(m); const gl = new THREE.Mesh(new THREE.SphereGeometry(0.8, 8, 8), new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.3, blending: THREE.AdditiveBlending })); m.add(gl); projectiles.push({ mesh: m, direction: dir.clone().normalize(), speed, life: 3, isEnemy, owner }); }
+        function createExplosion(pos, color = 0xffaa00, sc = 1) { const pc = Math.floor(30 * sc), ps = new THREE.BufferGeometry(), pp = new Float32Array(pc * 3), vs = []; for (let i = 0; i < pc; i++) { pp[i * 3] = pos.x; pp[i * 3 + 1] = pos.y; pp[i * 3 + 2] = pos.z; vs.push(new THREE.Vector3((Math.random() - 0.5) * 0.8 * sc, (Math.random() - 0.5) * 0.8 * sc, (Math.random() - 0.5) * 0.8 * sc)); } ps.setAttribute('position', new THREE.BufferAttribute(pp, 3)); const pt = new THREE.Points(ps, new THREE.PointsMaterial({ color, size: 0.8 * sc, transparent: true, blending: THREE.AdditiveBlending })); scene.add(pt); explosions.push({ points: pt, velocities: vs, life: sc, maxLife: sc }); }
+        function turretShoot(t) { if (!gameActive || gameOver ) return; const wp = new THREE.Vector3(); t.mesh.getWorldPosition(wp); deathStarGroup.getWorldQuaternion(_tq); const wn = t.normal.clone().applyQuaternion(_tq); const sp = wp.clone().addScaledVector(wn, 3.5); const dp = new THREE.Vector3().subVectors(camera.position, sp).normalize(); dp.x += (Math.random() - 0.5) * 0.08; dp.y += (Math.random() - 0.5) * 0.08; dp.z += (Math.random() - 0.5) * 0.08; dp.normalize(); spawnProjectile(sp, dp, 0xff4400, 12, true, 'turret'); playLaserSound(true); }
+        // =====================================================================
+        // ===== END SECTION: SHOOTING =========================================
+        // =====================================================================
+
+        // =====================================================================
+        // ===== BEGIN SECTION: INPUT ==========================================
+        // =====================================================================
+        function updateDirPad() { dpW.classList.toggle('on', keys.w); dpA.classList.toggle('on', keys.a); dpS.classList.toggle('on', keys.s); dpD.classList.toggle('on', keys.d); dpSpace.classList.toggle('on', keys.space); dpCtrl.classList.toggle('on', keys.ctrl); }
+        function showModeToast(title, sub, color) { modeToast.innerHTML = `${title}<small>${sub}</small>`; modeToast.style.borderColor = color; modeToast.style.color = color; modeToast.style.textShadow = `0 0 20px ${color}`; modeToast.style.opacity = '1'; if (toastTimer) clearTimeout(toastTimer); toastTimer = setTimeout(() => { modeToast.style.opacity = '0'; }, 1200); }
+
+        // ★ NEW: Обновление HUD режимов
+        function updateAllyModeHUD() {
+            const hud = document.getElementById('allyModeHUD');
+            if (!hud) return;
+
+            const modes = [
+                { key: '1', label: 'Эскорт', active: allyMode === 1 },
+                { key: '2', label: 'Ожидание', active: allyMode === 2 },
+                { key: '3', label: 'Атака', active: allyMode === 3 }
+            ];
+
+            hud.innerHTML = modes.map(m =>
+                `<div class="${m.active ? 'mode-active' : ''}">[${m.key}] ${m.label}</div>`
+            ).join('');
+        }
+
+        function updateFlightHUD() { if (flightMode === 'manual') { flightHUD.classList.remove('mode-auto'); fhTitle.textContent = '🕹️ РУЧНАЯ ТЯГА'; fhMode.textContent = 'Клавиши → вектор ускорения (локальные оси)'; } else { flightHUD.classList.add('mode-auto'); fhTitle.textContent = '🤖 АВТОКОРРЕКЦИЯ'; fhMode.textContent = 'Клавиши → целевая скорость (локальные оси)'; } }
+        function hideInitialHint() { if (hintVisible) { hintVisible = false; initHint.style.opacity = '0'; setTimeout(() => { initHint.style.display = 'none'; }, 300); } }
+        function updateAmmoHUD() { ammoBEl.textContent = ammoBullets; ammoREl.textContent = ammoRockets; ammoBEl.classList.toggle('low', ammoBullets < 100); ammoREl.classList.toggle('low', ammoRockets === 0); }
+        function applyRoll(inp, delta) { if (inp === 0) return; camera.quaternion.multiply(new THREE.Quaternion().setFromAxisAngle(LOCAL_Z, inp * ROLL_SPEED * delta)); camera.quaternion.normalize(); }
+
+        function setupInputHandlers() {
+            document.addEventListener('keydown', ev => {
+                switch (ev.code) {
+                    case 'KeyW': keys.w = true; break;
+                    case 'KeyS': keys.s = true; break;
+                    case 'KeyA': keys.a = true; break;
+                    case 'KeyD': keys.d = true; break;
+                    case 'KeyQ': keys.q = true; break;
+                    case 'KeyE': keys.e = true; break;
+                    case 'Space': ev.preventDefault(); keys.space = true; break;
+                    case 'ControlLeft': case 'ControlRight': keys.ctrl = true; break;
+
+                    // ★ NEW: Переключение режимов союзников со звуком
+                    case 'Digit1':
+                        allyMode = 1;
+                        updateAllyModeHUD();
+                        showModeToast('РЕЖИМ: ЭСКОРТ', 'Следование за игроком', '#00ff88');
+                        playAllyCommandSound(1); // ★ Звук "Follow Me"
+                        break;
+                    case 'Digit2':
+                        allyMode = 2;
+                        updateAllyModeHUD();
+                        showModeToast('РЕЖИМ: ОЖИДАНИЕ', 'Удержание позиции', '#ffaa00');
+                        playAllyCommandSound(2); // ★ Звук "Wait"
+                        break;
+                    case 'Digit3':
+                        allyMode = 3;
+                        updateAllyModeHUD();
+                        showModeToast('РЕЖИМ: АТАКА', 'Поиск и уничтожение', '#ff3333');
+                        playAllyCommandSound(3); // ★ Звук "Attack"
+                        break;
+                    default: return;
+                }
+                updateDirPad();
+            });
+            document.addEventListener('keyup', ev => { switch (ev.code) { case 'KeyW': keys.w = false; break; case 'KeyS': keys.s = false; break; case 'KeyA': keys.a = false; break; case 'KeyD': keys.d = false; break; case 'KeyQ': keys.q = false; break; case 'KeyE': keys.e = false; break; case 'Space': keys.space = false; break; case 'ControlLeft': case 'ControlRight': keys.ctrl = false; break; default: return; } updateDirPad(); });
+            document.addEventListener('wheel', ev => { if (!gameActive || gameOver ) return; ev.preventDefault(); if (ev.deltaY < 0 && flightMode === 'auto' && MANUAL_MODE_ENABLED) { flightMode = 'manual'; showModeToast('🕹️ РУЧНАЯ ТЯГА', 'Локальные оси · нормированная тяга', '#00ff88'); } else if (ev.deltaY > 0 && flightMode === 'manual') { flightMode = 'auto'; showModeToast('🤖 АВТОКОРРЕКЦИЯ', 'Локальные оси · компенсация гравитации', '#cc88ff'); } updateFlightHUD(); }, { passive: false });
+            document.addEventListener('mousedown', ev => { hideInitialHint(); if (!gameActive || gameOver ) return; if (!pointerLocked) { renderer.domElement.requestPointerLock(); return; } if (ev.button === 0) { lmbHeld = true; fireInd.style.display = 'block'; fireCooldown = 0; } if (ev.button === 2) { ev.preventDefault(); rmbHeld = true; fireRocket(); } });
+            document.addEventListener('mouseup', ev => { if (ev.button === 0) { lmbHeld = false; fireInd.style.display = 'none'; } if (ev.button === 2) rmbHeld = false; });
+            document.addEventListener('contextmenu', e => e.preventDefault());
+            renderer.domElement.addEventListener('click', () => { if (!pointerLocked) renderer.domElement.requestPointerLock(); });
+            document.addEventListener('pointerlockchange', () => { pointerLocked = document.pointerLockElement === renderer.domElement; });
+            document.addEventListener('mousemove', e => { if (!pointerLocked || !gameActive || gameOver ) return; const dy = -e.movementX * MOUSE_SENS, dp = -e.movementY * MOUSE_SENS; if (Math.abs(dp) > 1e-9) camera.quaternion.multiply(new THREE.Quaternion().setFromAxisAngle(LOCAL_X, dp)); if (Math.abs(dy) > 1e-9) camera.quaternion.multiply(new THREE.Quaternion().setFromAxisAngle(LOCAL_Y, dy)); camera.quaternion.normalize(); });
+        }
+        // =====================================================================
+        // ===== END SECTION: INPUT ============================================
+        // =====================================================================
+
+        // =====================================================================
+        // ===== BEGIN SECTION: PLAYER PHYSICS =================================
+        // =====================================================================
+        function updatePlayerPhysics(delta) {
+            let roll = 0; if (keys.q) roll += 1; if (keys.e) roll -= 1; applyRoll(roll, delta);
+            shipForward.set(0, 0, -1).applyQuaternion(camera.quaternion);
+            shipRight.set(1, 0, 0).applyQuaternion(camera.quaternion);
+            shipUp.set(0, 1, 0).applyQuaternion(camera.quaternion);
+            const toDS = new THREE.Vector3().subVectors(DS_POS, camera.position);
+            const distToDS = toDS.length(); let gravMag = 0;
+            if (distToDS > 1) { gravMag = GRAVITY_MU / (distToDS * distToDS); _gravAccel.copy(toDS).normalize().multiplyScalar(gravMag); } else _gravAccel.set(0, 0, 0);
+
+            // ★ CHANGED: Включаем звук двигателя при любом нажатии клавиш управления
+            const isControlPressed = keys.w || keys.s || keys.a || keys.d || keys.space || keys.ctrl;
+            if (isControlPressed && !thrustActive) {
+                 startPlayerEngineSound();
+            }
+
+            thrustActive = false; thrustAccelActual = 0; thrustDir.set(0, 0, 0);
+            if (flightMode === 'manual') {
+                const lon = (keys.w ? 1 : 0) - (keys.s ? 1 : 0), lat = (keys.d ? 1 : 0) - (keys.a ? 1 : 0), ver = (keys.space ? 1 : 0) - (keys.ctrl ? 1 : 0);
+                _moveLocal.set(lat, ver, -lon);
+                if (_moveLocal.lengthSq() > 0) { _moveLocal.normalize(); thrustDir.copy(_moveLocal).applyQuaternion(camera.quaternion); thrustActive = true; thrustAccelActual = THRUST_MAX; }
+            } else {
+                const lon = (keys.w ? 1 : 0) - (keys.s ? 1 : 0), lat = (keys.d ? 1 : 0) - (keys.a ? 1 : 0), ver = (keys.space ? 1 : 0) - (keys.ctrl ? 1 : 0);
+                _vDesired.set(lat, ver, -lon);
+                if (_vDesired.lengthSq() > 0) { _vDesired.normalize().multiplyScalar(AUTO_SPEED_TARGET); _vDesired.applyQuaternion(camera.quaternion); } else _vDesired.set(0, 0, 0);
+                _vCorrection.subVectors(_vDesired, shipVelocity);
+                const corrLen = _vCorrection.length();
+                if (corrLen > 0.01) {
+                    const n = _vCorrection.clone().normalize();
+                    const ndg = n.dot(_gravAccel), g2 = _gravAccel.lengthSq(), T2 = THRUST_MAX * THRUST_MAX;
+                    const disc = ndg * ndg - g2 + T2;
+                    if (disc >= 0) { const sqrtDisc = Math.sqrt(disc), k1 = ndg + sqrtDisc, k2 = ndg - sqrtDisc; let k = k1 > 0 ? k1 : (k2 > 0 ? k2 : -1); if (k > 0) { _thrustResult.copy(n).multiplyScalar(k).sub(_gravAccel); thrustDir.copy(_thrustResult).normalize(); thrustAccelActual = Math.min(THRUST_MAX, _thrustResult.length()); thrustActive = true; } }
+                    if (!thrustActive) { thrustDir.copy(n); thrustAccelActual = THRUST_MAX; thrustActive = true; }
+                }
+            }
+            if (thrustActive && thrustAccelActual > 0) shipVelocity.addScaledVector(thrustDir, thrustAccelActual * delta);
+            shipVelocity.addScaledVector(_gravAccel, delta);
+            camera.position.addScaledVector(shipVelocity, delta);
+            const distNew = camera.position.distanceTo(DS_POS);
+            if (distNew < DS_R + 5) { const od = camera.position.clone().sub(DS_POS).normalize(); camera.position.copy(DS_POS).addScaledVector(od, DS_R + 6); shipVelocity.set(0, 0, 0); createExplosion(camera.position.clone(), 0xff6600, 3); playExplosionSound(1.5); takeDamage(100); }
+            updatePlayerEngineSound(thrustActive ? thrustAccelActual / THRUST_MAX : 0);
+            speedEl.textContent = `СКОРОСТЬ: ${shipVelocity.length().toFixed(1)}`;
+            playerLight.position.copy(camera.position);
+            fhThrust.textContent = thrustActive ? `Тяга: ${thrustAccelActual.toFixed(1)} ед/с²` : 'Тяга: 0';
+            const vMag = shipVelocity.length();
+            if (vMag > 0.5) { const cosA = Math.max(-1, Math.min(1, shipVelocity.dot(shipForward) / vMag)); const drift = Math.acos(cosA) * 180 / Math.PI; fhDrift.textContent = `Курс ↔ нос: ${drift.toFixed(0)}°`; fhDrift.className = 'fh-line' + (drift > 90 ? ' fh-danger' : drift > 30 ? ' fh-warn' : ''); }
+            else { fhDrift.textContent = 'Курс ↔ нос: —'; fhDrift.className = 'fh-line'; }
+            fhGrav.textContent = `g=${gravMag.toFixed(1)}  r=${Math.round(distToDS)}`;
+            const rVec = new THREE.Vector3().subVectors(camera.position, DS_POS);
+            const el = stateToElements(rVec, shipVelocity);
+            if (el) { const peri = el.p / (1 + el.e), bound = el.e < 1 && el.a > 0; fhOrbit1.textContent = `a=${bound ? el.a.toFixed(0) : '∞'}  e=${el.e.toFixed(3)}`; const pw = peri < DS_R + 10 ? ' ⚠️' : ''; const period = bound ? (TWO_PI * Math.sqrt(Math.abs(el.a) ** 3 / GRAVITY_MU)).toFixed(0) : '—'; fhOrbit2.textContent = `Rp=${peri.toFixed(0)}${pw}  T=${period}с`; fhOrbit2.className = 'fh-line' + (peri < DS_R + 10 ? ' fh-danger' : ''); }
+            else { fhOrbit1.textContent = 'Радиальное падение'; fhOrbit2.textContent = 'h ≈ 0'; fhOrbit2.className = 'fh-line fh-danger'; }
+        }
+        // =====================================================================
+        // ===== END SECTION: PLAYER PHYSICS ===================================
+        // =====================================================================
+
+        // =====================================================================
+        // ===== BEGIN SECTION: AI UPDATE ======================================
+        // =====================================================================
+        function updateAI(delta) {
+            if (!gameActive) return;
+            const pp = camera.position, time = Date.now() * 0.001;
+            deathStarGroup.updateMatrixWorld(true); deathStarGroup.getWorldQuaternion(_tq);
+            const allUnits = fleet.filter(e => e.userData.alive).concat(robots.map(r => r.mesh).filter(m => m.userData.alive));
+            const worldContext = { playerPos: pp, playerVel: shipVelocity, delta, time, simTime, dsPos: DS_POS, dsRadius: DS_R, gravityMu: GRAVITY_MU, dsQuat: _tq.clone(), turrets: surfaceTurrets, allUnits };
+            fleet.forEach(enemy => { if (!enemy.userData.alive) return; const fn = GameRegistry.behaviors[enemy.userData.behaviorType]; if (fn) fn(enemy, delta, worldContext); });
+            robots.forEach(robot => { if (!robot.userData.alive) return; const fn = GameRegistry.behaviors[robot.userData.behaviorType]; if (fn) fn(robot.mesh, delta, worldContext); });
+            const pd = new THREE.Vector3().subVectors(pp, DS_POS).normalize();
+            surfaceTurrets.forEach(t => {
+                if (!t.alive) return; const wp = new THREE.Vector3(); t.mesh.getWorldPosition(wp);
+                const wn = t.normal.clone().applyQuaternion(_tq); const dtp = wp.distanceTo(pp);
+                if (wn.dot(pd) > 0.1 && dtp < (t.range || 600)) {
+                    const hd = t.turretHead;
+                    if (hd) { const hwp = new THREE.Vector3(); hd.getWorldPosition(hwp); const dw = new THREE.Vector3().subVectors(pp, hwp).normalize(); const pq = new THREE.Quaternion(); hd.parent.getWorldQuaternion(pq); const dl = dw.clone().applyQuaternion(pq.invert()); hd.rotation.y = Math.atan2(dl.x, dl.z); hd.rotation.x = Math.max(-0.6, Math.min(0.6, Math.atan2(-dl.y, Math.sqrt(dl.x * dl.x + dl.z * dl.z)))); }
+                    t.shootCooldown -= delta;
+                    if (t.shootCooldown <= 0) { t.shootCooldown = 1.2 + Math.random() * 1.5; turretShoot(t); if (dtp < 400 && Math.random() < 0.1 + (400 - dtp) / 400 * 0.2) takeDamage(4 + Math.floor(Math.random() * 6)); }
+                }
+            });
+        }
+        // =====================================================================
+        // ===== END SECTION: AI UPDATE ========================================
+        // =====================================================================
+
+        // =====================================================================
+        // ===== BEGIN SECTION: PROJECTILES / ROCKETS / EXPLOSIONS / BEAMS =====
+        // =====================================================================
+        function updateProjectiles(delta) { for (let i = projectiles.length - 1; i >= 0; i--) { const p = projectiles[i]; p.life -= delta; if (p.life <= 0) { scene.remove(p.mesh); projectiles.splice(i, 1); continue; } const dd = new THREE.Vector3().subVectors(DS_POS, p.mesh.position), dl = dd.length(); if (dl > 1) { p.direction.addScaledVector(dd.normalize(), GRAVITY_MU / (dl * dl) * delta / (p.speed * 30)); p.direction.normalize(); } const prev = p.mesh.position.clone(); p.mesh.position.addScaledVector(p.direction, p.speed * delta * 30); if (p.mesh.position.distanceTo(DS_POS) < DS_R) { createExplosion(p.mesh.position.clone(), p.isEnemy ? 0xff6600 : 0xffaa00, 1.2); playExplosionSound(1.5); scene.remove(p.mesh); projectiles.splice(i, 1); continue; } const seg = new THREE.Line3(prev, p.mesh.position.clone()), cos = new THREE.Vector3(); seg.closestPointToPoint(DS_POS, false, cos); if (cos.distanceTo(DS_POS) < DS_R) { const ep = cos.clone().sub(DS_POS).normalize().multiplyScalar(DS_R).add(DS_POS); createExplosion(ep, p.isEnemy ? 0xff6600 : 0xffaa00, 1.2); playExplosionSound(1.5); scene.remove(p.mesh); projectiles.splice(i, 1); continue; } if (p.isEnemy) { if (p.mesh.position.distanceTo(camera.position) < 3) { takeDamage(6 + Math.floor(Math.random() * 6)); createExplosion(p.mesh.position.clone(), 0xff4400, 1); scene.remove(p.mesh); projectiles.splice(i, 1); continue; } } else { let hit = false; for (const en of fleet) { if (!en.userData.alive) continue; en.getWorldPosition(_hwp); if (p.mesh.position.distanceTo(_hwp) < en.userData.hitRadius) { createExplosion(p.mesh.position.clone(), 0xffaa00, 0.7); damageShip(en, 1, 'player'); scene.remove(p.mesh); projectiles.splice(i, 1); hit = true; break; } } if (hit) continue; for (const t of surfaceTurrets) { if (!t.alive) continue; let th = false; t.mesh.traverse(c => { if (th) return; if (c.isMesh) { const wp = new THREE.Vector3(); c.getWorldPosition(wp); if (p.mesh.position.distanceTo(wp) < 4) th = true; } }); if (th) { createExplosion(p.mesh.position.clone(), 0xffaa00, 0.7); damageTurret(t, 1); scene.remove(p.mesh); projectiles.splice(i, 1); break; } } } } }
+        function updateRockets(delta) { const RTL = 80, RTSR = 0.012, RHD = 8, RED = 6; for (let i = rockets.length - 1; i >= 0; i--) { const r = rockets[i]; r.life -= delta; r.age = (r.age || 0) + delta; if (r.life <= 0) { scene.remove(r.mesh); r.trailParticles.forEach(p => scene.remove(p.mesh)); rockets.splice(i, 1); continue; } if (r.speed < r.maxSpeed) r.speed = Math.min(r.maxSpeed, r.speed + r.acceleration * delta); const dd = new THREE.Vector3().subVectors(DS_POS, r.mesh.position), dl = dd.length(); if (dl > 1) { r.direction.addScaledVector(dd.normalize(), GRAVITY_MU / (dl * dl) * delta * 0.02 / (r.speed * 30)); r.direction.normalize(); } r.mesh.position.addScaledVector(r.direction, r.speed * delta * 30); r.mesh.quaternion.slerp(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, -1), r.direction), 0.15); r.trailTimer += delta; if (r.trailTimer > RTSR) { r.trailTimer = 0; const tm = new THREE.Mesh(new THREE.SphereGeometry(0.25 + Math.random() * 0.15, 6, 6), new THREE.MeshBasicMaterial({ color: Math.random() > 0.3 ? 0xffffff : 0xdddddd, transparent: true, opacity: 0.6, blending: THREE.AdditiveBlending })); const bd = r.direction.clone().negate(), of = bd.clone().multiplyScalar(1.2 + Math.random() * 0.8); of.x += (Math.random() - 0.5) * 0.3; of.y += (Math.random() - 0.5) * 0.3; of.z += (Math.random() - 0.5) * 0.3; tm.position.copy(r.mesh.position).add(of); scene.add(tm); r.trailParticles.push({ mesh: tm, life: 2, maxLife: 2, velocity: new THREE.Vector3((Math.random() - 0.5) * 0.3, (Math.random() - 0.5) * 0.3, (Math.random() - 0.5) * 0.3), rotSpeed: (Math.random() - 0.5) * 4, rotPhase: Math.random() * TWO_PI, orbitRadius: 0.3 + Math.random() * 0.4, orbitAxis: r.direction.clone() }); while (r.trailParticles.length > RTL) { const old = r.trailParticles.shift(); scene.remove(old.mesh); } } for (let j = r.trailParticles.length - 1; j >= 0; j--) { const tp = r.trailParticles[j]; tp.life -= delta; if (tp.life <= 0) { scene.remove(tp.mesh); r.trailParticles.splice(j, 1); continue; } tp.rotPhase += tp.rotSpeed * delta; const rt = new THREE.Vector3().crossVectors(tp.orbitAxis, new THREE.Vector3(0, 1, 0)).normalize(); if (rt.length() < 0.01) rt.set(1, 0, 0); const up = new THREE.Vector3().crossVectors(tp.orbitAxis, rt).normalize(); tp.mesh.position.addScaledVector(tp.velocity, delta * 3); tp.mesh.position.addScaledVector(rt.clone().multiplyScalar(Math.cos(tp.rotPhase) * tp.orbitRadius).add(up.clone().multiplyScalar(Math.sin(tp.rotPhase) * tp.orbitRadius)), delta * 0.5); const ratio = tp.life / tp.maxLife; tp.mesh.scale.setScalar(1 + (1 - ratio) * 2.5); tp.mesh.material.opacity = ratio * 0.6; } const armed = r.age >= r.armTime; if (armed) { let boom = false; if (Math.abs(DS_R - r.mesh.position.distanceTo(DS_POS)) < RHD) boom = true; if (!boom) for (const en of fleet) { if (!en.userData.alive) continue; en.getWorldPosition(_rtp); if (r.mesh.position.distanceTo(_rtp) < RED + (en.userData.hitRadius || 4)) { boom = true; break; } } if (boom) { triggerRocketExplosion(r.mesh.position.clone()); scene.remove(r.mesh); r.trailParticles.forEach(p => scene.remove(p.mesh)); rockets.splice(i, 1); continue; } } else { if (r.mesh.position.distanceTo(DS_POS) < DS_R - 5) { const od = r.mesh.position.clone().sub(DS_POS).normalize(); r.mesh.position.copy(DS_POS).addScaledVector(od, DS_R + 2); } } } }
+        function triggerRocketExplosion(pos) { const BR = 80; createExplosion(pos.clone(), 0xffee00, 8); createExplosion(pos.clone(), 0xff6600, 6); createExplosion(pos.clone(), 0xff2200, 4); playBigExplosionSound(); surfaceTurrets.forEach(t => { if (!t.alive) return; const wp = new THREE.Vector3(); t.mesh.getWorldPosition(wp); if (wp.distanceTo(pos) < BR) damageTurret(t, 999); }); [...fleet].forEach(en => { if (!en.userData.alive) return; const wp = new THREE.Vector3(); en.getWorldPosition(wp); if (wp.distanceTo(pos) < BR) damageShip(en, 999, 'player'); }); }
+        function updateExplosions(delta) { for (let i = explosions.length - 1; i >= 0; i--) { const e = explosions[i]; e.life -= delta; if (e.life <= 0) { scene.remove(e.points); explosions.splice(i, 1); continue; } const ps = e.points.geometry.attributes.position.array; for (let j = 0; j < e.velocities.length; j++) { ps[j * 3] += e.velocities[j].x * delta * 20; ps[j * 3 + 1] += e.velocities[j].y * delta * 20; ps[j * 3 + 2] += e.velocities[j].z * delta * 20; } e.points.geometry.attributes.position.needsUpdate = true; e.points.material.opacity = e.life / e.maxLife; } }
+        function updateBeams(delta) { for (let i = beams.length - 1; i >= 0; i--) { const b = beams[i]; b.life -= delta; if (b.life <= 0) { scene.remove(b.mesh); beams.splice(i, 1); } else b.mesh.material.opacity = b.life / b.maxLife; } }
+        // =====================================================================
+        // ===== END SECTION: PROJECTILES / ROCKETS / EXPLOSIONS / BEAMS =======
+        // =====================================================================
+
+        // =====================================================================
+        // ===== BEGIN SECTION: HUD MARKERS ====================================
+        // =====================================================================
+        function resizeHud() { hudW = innerWidth; hudH = innerHeight; hudC.width = hudW * odpr; hudC.height = hudH * odpr; hudC.style.width = hudW + 'px'; hudC.style.height = hudH + 'px'; hudX.setTransform(odpr, 0, 0, odpr, 0, 0); }
+        function proj(wp) { _pv.copy(wp).project(camera); if (_pv.z > 1 || _pv.z < -1) return null; return { x: (_pv.x * 0.5 + 0.5) * hudW, y: (-_pv.y * 0.5 + 0.5) * hudH }; }
+        function isOccludedByDS(worldPos) { _occRayToTarget.subVectors(worldPos, camera.position); const len = _occRayToTarget.length(); if (len < 0.001) return false; _occRayDir.copy(_occRayToTarget).divideScalar(len); _occCamToDS.subVectors(DS_POS, camera.position); const t = _occCamToDS.dot(_occRayDir); _occClosestPt.copy(camera.position).addScaledVector(_occRayDir, t); return _occClosestPt.distanceTo(DS_POS) < DS_R && t > 0 && t < len; }
+        function distanceAlpha(dist, maxDist) { if (dist <= 500) return 1; if (dist >= maxDist) return 0; return 1 - (dist - 500) / (maxDist - 500); }
+        function drawCorners(x, y, sz, col, th, len, alpha) { if (alpha <= 0.01) return; const h = sz / 2, ar = sz * len; hudX.save(); hudX.globalAlpha = alpha; hudX.strokeStyle = col; hudX.lineWidth = th; hudX.shadowColor = col; hudX.shadowBlur = 4; hudX.beginPath(); hudX.moveTo(x - h, y - h + ar); hudX.lineTo(x - h, y - h); hudX.lineTo(x - h + ar, y - h); hudX.stroke(); hudX.beginPath(); hudX.moveTo(x + h - ar, y - h); hudX.lineTo(x + h, y - h); hudX.lineTo(x + h, y - h + ar); hudX.stroke(); hudX.beginPath(); hudX.moveTo(x - h, y + h - ar); hudX.lineTo(x - h, y + h); hudX.lineTo(x - h + ar, y + h); hudX.stroke(); hudX.beginPath(); hudX.moveTo(x + h - ar, y + h); hudX.lineTo(x + h, y + h); hudX.lineTo(x + h, y + h - ar); hudX.stroke(); hudX.restore(); }
+        function drawDistLabel(x, y, sz, dist, col, fs, alpha) { if (alpha <= 0.01) return; const txt = `${Math.round(dist)} m`; hudX.save(); hudX.globalAlpha = alpha; hudX.font = `bold ${fs}px monospace`; hudX.textAlign = 'center'; hudX.textBaseline = 'top'; const ty = y + sz / 2 + 6, mt = hudX.measureText(txt), bx = mt.width + 10, bh = fs + 4; hudX.fillStyle = 'rgba(0,0,0,0.55)'; hudX.fillRect(x - bx / 2, ty - 2, bx, bh); hudX.fillStyle = col; hudX.shadowColor = col; hudX.shadowBlur = 6; hudX.fillText(txt, x, ty); hudX.restore(); hudX.textBaseline = 'alphabetic'; }
+        function drawClipped(x, y, sz, col, th, len, alpha) { if (alpha <= 0.01) return; const h = sz / 2, ar = Math.min(sz * len, 60), mg = 8; const L = Math.max(mg, x - h), R = Math.min(hudW - mg, x + h), T = Math.max(mg, y - h), B = Math.min(hudH - mg, y + h); if (R - L < 4 || B - T < 4) return; hudX.save(); hudX.globalAlpha = alpha; hudX.strokeStyle = col; hudX.lineWidth = th; hudX.shadowColor = col; hudX.shadowBlur = 6; hudX.beginPath(); hudX.moveTo(L, T + ar); hudX.lineTo(L, T); hudX.lineTo(L + ar, T); hudX.stroke(); hudX.beginPath(); hudX.moveTo(R - ar, T); hudX.lineTo(R, T); hudX.lineTo(R, T + ar); hudX.stroke(); hudX.beginPath(); hudX.moveTo(L, B - ar); hudX.lineTo(L, B); hudX.lineTo(L + ar, B); hudX.stroke(); hudX.beginPath(); hudX.moveTo(R - ar, B); hudX.lineTo(R, B); hudX.lineTo(R, B - ar); hudX.stroke(); hudX.restore(); }
+        function drawDSMarker() { const dist = camera.position.distanceTo(DS_POS); if (dist <= DS_MARKER_THRESHOLD) return; const t = Math.min(1, (dist - DS_MARKER_THRESHOLD) / 900), al = 0.55 + 0.45 * t, col = `rgba(255,136,0,${al.toFixed(3)})`; _dsEV.copy(DS_POS); const sp = proj(_dsEV); if (sp) { const ar = Math.atan(DS_R / Math.max(dist, 1)), fr = camera.fov * Math.PI / 180, ppr = hudH / (2 * Math.tan(fr / 2)), sz = Math.max(46, 2 * ar * ppr * 1.25); drawClipped(sp.x, sp.y, sz, col, 2.5, 0.22, 1); drawDistLabel(sp.x, sp.y, sz, dist, col, 16, 1); return; } const lc = _dsEV.copy(DS_POS).applyMatrix4(camera.matrixWorldInverse); let dx = lc.x, dy = -lc.y; if (Math.abs(dx) < 1e-6 && Math.abs(dy) < 1e-6) { dx = 0; dy = 1; } const ln = Math.hypot(dx, dy); dx /= ln; dy /= ln; const cx = hudW / 2, cy = hudH / 2, k = Math.min((hudW / 2 - 70) / Math.max(Math.abs(dx), 1e-6), (hudH / 2 - 70) / Math.max(Math.abs(dy), 1e-6)); const ax = cx + dx * k, ay = cy + dy * k, ag = Math.atan2(dy, dx); hudX.save(); hudX.translate(ax, ay); hudX.rotate(ag); hudX.fillStyle = col; hudX.shadowColor = col; hudX.shadowBlur = 8; hudX.beginPath(); hudX.moveTo(14, 0); hudX.lineTo(-10, -9); hudX.lineTo(-10, 9); hudX.closePath(); hudX.fill(); hudX.restore(); hudX.shadowBlur = 0; hudX.fillStyle = col; hudX.font = 'bold 14px monospace'; hudX.textAlign = 'center'; hudX.fillText(`ПЛАНЕТА ${Math.round(dist)} m`, ax - dx * 30, ay - dy * 30 + 5); }
+        function drawThrustIndicator() { if (!thrustActive || thrustAccelActual < 0.5) return; const fc = thrustDir.dot(shipForward), rc = thrustDir.dot(shipRight), uc = thrustDir.dot(shipUp); let sx = rc, sy = -uc; if (Math.abs(sx) < 1e-3 && Math.abs(sy) < 1e-3) { sx = 0; sy = fc > 0 ? -1 : 1; } const ln = Math.hypot(sx, sy); if (ln < 1e-6) return; sx /= ln; sy /= ln; const cx = hudW / 2, cy = hudH / 2, r0 = 30, r1 = 30 + 26 * (thrustAccelActual / THRUST_MAX); hudX.strokeStyle = 'rgba(255,200,0,0.9)'; hudX.lineWidth = 3; hudX.shadowColor = 'rgba(255,200,0,0.8)'; hudX.shadowBlur = 8; hudX.beginPath(); hudX.moveTo(cx + sx * r0, cy + sy * r0); hudX.lineTo(cx + sx * r1, cy + sy * r1); hudX.stroke(); hudX.shadowBlur = 0; }
+        function drawHudMarkers() {
+            hudX.clearRect(0, 0, hudW, hudH);
+            if (!gameActive || gameOver) return;
+            fleet.forEach(en => {
+                if (!en.userData.alive) return;
+                en.getWorldPosition(_mwp);
+                const dist = _mwp.distanceTo(camera.position);
+                if (dist > 1500 || isOccludedByDS(_mwp)) return;
+                const alpha = distanceAlpha(dist, 1500);
+                if (alpha <= 0.01) return;
+                const sp = proj(_mwp);
+                if (!sp) return;
+                const asset = GameRegistry.ships[en.userData.type];
+                let bs = asset ? (asset.markerSize || 28) : 28;
+                const df = Math.max(0.5, Math.min(1.2, 400 / Math.max(dist, 100)));
+                const sz = Math.max(15, bs * df);
+                const cc = en.userData.cornerColor || '#ff2222';
+                drawCorners(sp.x, sp.y, sz, cc, 2, 0.35, alpha);
+                drawDistLabel(sp.x, sp.y, sz, dist, cc, 16, alpha);
+            });
+            surfaceTurrets.forEach(t => {
+                if (!t.alive) return;
+                const wp = new THREE.Vector3(); t.mesh.getWorldPosition(wp);
+                const dist = wp.distanceTo(camera.position);
+                if (dist > 1200 || isOccludedByDS(wp)) return;
+                const alpha = distanceAlpha(dist, 1200);
+                if (alpha <= 0.01) return;
+                const sp = proj(wp);
+                if (!sp) return;
+                const tc = new THREE.Vector3().subVectors(camera.position, wp).normalize();
+                deathStarGroup.getWorldQuaternion(_tq);
+                const wn = t.normal.clone().applyQuaternion(_tq);
+                if (wn.dot(tc) < 0) return;
+                const df = Math.max(0.5, Math.min(1.2, 400 / Math.max(dist, 100)));
+                const sz = Math.max(14, 26 * df);
+                drawCorners(sp.x, sp.y, sz, '#ff8800', 1.5, 0.35, alpha);
+                drawDistLabel(sp.x, sp.y, sz, dist, '#ff8800', 15, alpha);
+            });
+            drawDSMarker();
+            drawThrustIndicator();
+        }
+        // =====================================================================
+        // ===== END SECTION: HUD MARKERS ======================================
+        // =====================================================================
+
+        // =====================================================================
+        // ===== BEGIN SECTION: MINIMAP ========================================
+        // =====================================================================
+        function mx(v) { return v.x; } function my(v) { return v.z; }
+        function drawRobotOrbits(cx, cy, sc) { oX.save(); oX.strokeStyle = 'rgba(255,136,0,0.35)'; oX.lineWidth = 1; oX.setLineDash([3, 3]); robots.forEach(r => { if (!r.userData.alive || !r.path) return; oX.beginPath(); for (let i = 0; i < r.path.length; i++) { const p = r.path[i], px = cx + mx(p) * sc, py = cy + my(p) * sc; i === 0 ? oX.moveTo(px, py) : oX.lineTo(px, py); } oX.stroke(); }); oX.restore(); }
+        function drawPlayerDot(px, py) { oX.beginPath(); oX.arc(px, py, 4, 0, TWO_PI); oX.fillStyle = 'rgba(0,255,255,0.95)'; oX.shadowColor = 'rgba(0,255,255,0.7)'; oX.shadowBlur = 8; oX.fill(); oX.shadowBlur = 0; }
+        function drawKeplerOrbit(cx, cy, sc, rVec) { const el = stateToElements(rVec, shipVelocity); if (!el) { const px = cx + mx(rVec) * sc, py = cy + my(rVec) * sc; oX.save(); oX.beginPath(); oX.moveTo(px, py); oX.lineTo(cx, cy); oX.strokeStyle = 'rgba(255,80,80,0.85)'; oX.lineWidth = 2; oX.setLineDash([4, 4]); oX.stroke(); oX.restore(); drawPlayerDot(px, py); return; } const { e, a, eDir, qDir, p } = el; const pts = []; if (e < 1 && a > 0) { for (let i = 0; i <= 160; i++) { const nu = (i / 160) * TWO_PI, rN = p / (1 + e * Math.cos(nu)); if (rN > 0 && rN < 1e6) pts.push([rN * Math.cos(nu), rN * Math.sin(nu)]); } } else { const rMax = DS_R * 6, cosNuMax = (p / rMax - 1) / Math.max(e, 1e-9); let nuMax = cosNuMax >= 1 ? 0 : cosNuMax <= -1 ? Math.PI : Math.acos(cosNuMax); nuMax = Math.min(nuMax, Math.PI * 0.95); for (let i = 0; i <= 160; i++) { const nu = -nuMax + (i / 160) * (2 * nuMax), rN = p / (1 + e * Math.cos(nu)); if (rN > 0 && rN < 1e6 && isFinite(rN)) pts.push([rN * Math.cos(nu), rN * Math.sin(nu)]); } } if (pts.length > 1) { oX.save(); oX.beginPath(); for (let i = 0; i < pts.length; i++) { const px = cx + pts[i][0] * sc, py = cy + pts[i][1] * sc; i === 0 ? oX.moveTo(px, py) : oX.lineTo(px, py); } const closed = e < 1 && a > 0; oX.strokeStyle = closed ? 'rgba(204,136,255,0.9)' : 'rgba(255,100,100,0.9)'; oX.lineWidth = 2; oX.shadowColor = closed ? 'rgba(204,136,255,0.6)' : 'rgba(255,100,100,0.6)'; oX.shadowBlur = 6; oX.stroke(); oX.restore(); } const periR = p / (1 + e); oX.beginPath(); oX.arc(cx + periR * sc, cy, 2.5, 0, TWO_PI); oX.fillStyle = periR < DS_R ? 'rgba(255,60,60,0.95)' : 'rgba(255,220,120,0.9)'; oX.fill(); if (e < 1 && a > 0) { const apoR = p / (1 - e); oX.beginPath(); oX.arc(cx - apoR * sc, cy, 2.5, 0, TWO_PI); oX.fillStyle = 'rgba(160,200,255,0.8)'; oX.fill(); } drawPlayerDot(cx + rVec.dot(eDir) * sc, cy + rVec.dot(qDir) * sc); }
+        function drawOrbitMap() { const w = OMS, h = OMS; oX.clearRect(0, 0, w, h); const rv = new THREE.Vector3().subVectors(camera.position, DS_POS), dd = rv.length(), cx = w / 2, cy = h / 2, sc = (w / 2) / (DS_R * 4.5); const dr = Math.max(4, DS_R * sc); oX.beginPath(); oX.arc(cx, cy, dr, 0, TWO_PI); oX.fillStyle = 'rgba(212,165,116,0.7)'; oX.fill(); if (dd > DS_MARKER_THRESHOLD) { const gt = 0.45 + 0.55 * Math.min(1, (dd - DS_MARKER_THRESHOLD) / 900); oX.strokeStyle = `rgba(255,136,0,${0.4 + gt * 0.6})`; oX.lineWidth = 2 + gt * 2; oX.shadowColor = 'rgba(255,136,0,0.8)'; oX.shadowBlur = 8 + gt * 10; } else { oX.strokeStyle = 'rgba(212,165,116,0.8)'; oX.lineWidth = 1.5; oX.shadowBlur = 0; } oX.stroke(); oX.shadowBlur = 0; drawRobotOrbits(cx, cy, sc); drawKeplerOrbit(cx, cy, sc, rv); fleet.forEach(en => { if (!en.userData.alive || en.userData.type === 'robot') return; const isAlly = areAllies(en.userData.faction, 'player'); oX.beginPath(); oX.arc(cx + (en.position.x - DS_POS.x) * sc, cy + (en.position.z - DS_POS.z) * sc, en.userData.type.includes('destroyer') ? 4 : en.userData.type.includes('interceptor') ? 3 : 2, 0, TWO_PI); oX.fillStyle = isAlly ? 'rgba(0,255,136,0.9)' : 'rgba(255,51,51,0.9)'; oX.shadowColor = isAlly ? 'rgba(0,255,136,0.6)' : 'rgba(255,51,51,0.6)'; oX.shadowBlur = 4; oX.fill(); oX.shadowBlur = 0; }); robots.forEach(r => { if (!r.userData.alive) return; oX.beginPath(); oX.arc(cx + mx(r.mesh.position) * sc, cy + my(r.mesh.position) * sc, 2.5, 0, TWO_PI); oX.fillStyle = 'rgba(255,150,0,0.95)'; oX.shadowColor = 'rgba(255,150,0,0.7)'; oX.shadowBlur = 5; oX.fill(); oX.shadowBlur = 0; }); surfaceTurrets.forEach(t => { if (!t.alive) return; const wp = new THREE.Vector3(); t.mesh.getWorldPosition(wp); oX.beginPath(); oX.arc(cx + (wp.x - DS_POS.x) * sc, cy + (wp.z - DS_POS.z) * sc, 2, 0, TWO_PI); oX.fillStyle = 'rgba(255,136,0,0.85)'; oX.fill(); }); }
+        // =====================================================================
+        // ===== END SECTION: MINIMAP ==========================================
+        // =====================================================================
+
+        // =====================================================================
+        // ===== BEGIN SECTION: REAR MIRROR ====================================
+        // =====================================================================
+        function updateRearMirror() { rearCam.position.copy(camera.position); _rbD.set(0, 0, 1).applyQuaternion(camera.quaternion); _ruD.set(0, 1, 0).applyQuaternion(camera.quaternion); _rtgt.copy(rearCam.position).add(_rbD); rearCam.up.copy(_ruD); rearCam.lookAt(_rtgt); rearCam.updateMatrixWorld(true); _rnv.copy(rearCam.matrixWorldInverse); rearCam.matrixWorldInverse.multiply(_mFl); rearCam.projectionMatrix.elements[0] *= -1; renderer.setRenderTarget(rearRT); renderer.render(scene, rearCam); renderer.setRenderTarget(null); rearCam.matrixWorldInverse.copy(_rnv); rearCam.projectionMatrix.elements[0] *= -1; renderer.readRenderTargetPixels(rearRT, 0, 0, RRW, RRH, rPx); const dw = 280, dh = 100, id = rCX.createImageData(dw, dh), dst = id.data; for (let y = 0; y < dh; y++) { const sy = RRH - 1 - Math.floor(y * RRH / dh); for (let x = 0; x < dw; x++) { const sx = Math.floor(x * RRW / dw), si = (sy * RRW + sx) * 4, di = (y * dw + x) * 4; dst[di] = rPx[si]; dst[di + 1] = rPx[si + 1]; dst[di + 2] = rPx[si + 2]; dst[di + 3] = 255; } } rCX.putImageData(id, 0, 0); }
+        // =====================================================================
+        // ===== END SECTION: REAR MIRROR ======================================
+        // =====================================================================
+
+        // =====================================================================
+        // ===== BEGIN SECTION: DIALOGUE SYSTEM ================================
+        // =====================================================================
+
+        const dialogueOverlay = document.getElementById('dialogueOverlay');
+        const dSpeaker = document.getElementById('dSpeaker');
+        const dText = document.getElementById('dText');
+
+        // Стили для позиционирования внизу экрана
+        dialogueOverlay.style.justifyContent = 'flex-end';
+        dialogueOverlay.style.paddingBottom = '100px';
+        dialogueOverlay.style.pointerEvents = 'none'; // Пропускает клики
+
+        const introDialogue = [
+            { speaker: "Ведическая Королева", text: "Я, Ведическая Королева, принесла вам законы Прави. Преклонитесь перед властью Ведической Королевы", url: "https://nx-pixel.github.io/vedic_queen_galaxy/sound/prek.wav" },
+            { speaker: "Аборигены", text: "Пошла на х*й, сука!", url: "https://nx-pixel.github.io/vedic_queen_galaxy/sound/nah.wav" },
+            { speaker: "Ведическая Королева", text: "В таком случае мне придется провести демилитаризацию и денацификацию вашей планеты.", url: "https://nx-pixel.github.io/vedic_queen_galaxy/sound/dem.wav" },
+            { speaker: "Ведическая Королева", text: "Давайте начнем, друзья!", url: "https://nx-pixel.github.io/vedic_queen_galaxy/sound/nachnem.wav" }
+        ];
+
+        const victoryDialogue = [
+            { speaker: "Аборигены", text: "Хорошо. Твоя взяла. Мы признаем твою власть.", url: "https://nx-pixel.github.io/vedic_queen_galaxy/sound/prizn.wav" },
+            { speaker: "Ведическая Королева", text: "Мудрое решение.", url: "https://nx-pixel.github.io/vedic_queen_galaxy/sound/mudr.wav" }
+        ];
+
+        // Кэш для аудио буферов, чтобы не грузить каждый раз
+        const dialogueBuffers = {};
+
+        async function loadDialogueSound(url) {
+            if (dialogueBuffers[url]) return dialogueBuffers[url];
+            if (!audioCtx) return null;
+
+            try {
+                const response = await fetch(url);
+                const arrayBuffer = await response.arrayBuffer();
+                const audioBuffer = await audioCtx.decodeAudioData(arrayBuffer);
+                dialogueBuffers[url] = audioBuffer;
+                return audioBuffer;
+            } catch (e) {
+                console.error("Failed to load dialogue sound:", url, e);
+                return null;
+            }
+        }
+
+        function playDialogueSound(url) {
+            if (!audioCtx) return;
+
+            const buffer = dialogueBuffers[url];
+            if (!buffer) {
+                // Если еще не загружено, пробуем загрузить и сыграть
+                loadDialogueSound(url).then(buf => {
+                    if (buf) playBuffer(buf);
+                });
+                return;
+            }
+            playBuffer(buffer);
+        }
+
+        function playBuffer(buffer) {
+            const source = audioCtx.createBufferSource();
+            source.buffer = buffer;
+
+            const gainNode = audioCtx.createGain();
+            gainNode.gain.value = 1.5; // Громкость 150%
+
+            source.connect(gainNode);
+            gainNode.connect(masterGain);
+            source.start(0);
+        }
+
+        function playDialogueLine(line) {
+            if (!line) return;
+
+            dialogueOverlay.style.display = 'flex';
+            dSpeaker.innerText = line.speaker;
+            dText.innerText = line.text;
+
+            // Цвет текста
+            if (line.speaker.includes("Королева")) {
+                dSpeaker.style.color = "#ffffff";
+                dText.style.color = "#ffffff";
+            } else {
+                dSpeaker.style.color = "#ff3333";
+                dText.style.color = "#ff3333";
+            }
+
+            // Запуск звука через AudioContext (обходит блокировку браузера)
+            playDialogueSound(line.url);
+        }
+
+        function runDialogueSequence(lines, onComplete) {
+            let index = 0;
+
+            // Предзагрузка всех звуков диалога перед началом
+            const loadPromises = lines.map(l => loadDialogueSound(l.url));
+
+            Promise.all(loadPromises).then(() => {
+                function showNext() {
+                    if (index < lines.length) {
+                        playDialogueLine(lines[index]);
+                        index++;
+                        // Ждем ровно 8 секунд перед следующей репликой
+                        setTimeout(showNext, 8000);
+                    } else {
+                        dialogueOverlay.style.display = 'none';
+                        if (onComplete) onComplete();
+                    }
+                }
+                showNext();
+            }).catch(e => {
+                console.error("Error preloading dialogue sounds", e);
+                // Даже если ошибка загрузки, показываем текст
+                let errIndex = 0;
+                function showErrNext() {
+                     if (errIndex < lines.length) {
+                        playDialogueLine(lines[errIndex]);
+                        errIndex++;
+                        setTimeout(showErrNext, 8000);
+                     } else {
+                         dialogueOverlay.style.display = 'none';
+                         if (onComplete) onComplete();
+                     }
+                }
+                showErrNext();
+            });
+        }
+        // =====================================================================
+        // ===== END SECTION: DIALOGUE SYSTEM ==================================
+        // =====================================================================
+
+        // =====================================================================
+        // ===== BEGIN SECTION: GAME INIT & LOOP ===============================
+        // =====================================================================
+        function loadPlanet(planetKey) {
+            const config = GameRegistry.planets[planetKey]; if (!config) return;
+            DS_R = config.radius || 200; DS_POS.copy(config.position || new THREE.Vector3(0, 0, -800)); GRAVITY_MU = config.gravityMu || 2.4e6;
+            deathStarGroup.position.copy(DS_POS);
+            while (deathStarGroup.children.length) deathStarGroup.remove(deathStarGroup.children[0]);
+            if (config.createVisuals) { deathStarGroup.add(config.createVisuals(DS_R)); }
+            else { const s = new THREE.Mesh(new THREE.SphereGeometry(DS_R, 48, 48), new THREE.MeshStandardMaterial({ color: config.color || 0x778899, roughness: 0.9, metalness: 0.3, emissive: 0x111122 })); s.material.fog = false; deathStarGroup.add(s); }
+            surfaceTurretGroup = new THREE.Group(); deathStarGroup.add(surfaceTurretGroup);
+            robotGroup = new THREE.Group(); deathStarGroup.add(robotGroup);
+            spawnSurfaceTurrets(config.defense.turrets);
+            spawnRobots(config.defense.robots || []);
+            spawnFleet(config.defense.fleet || []);
+        }
+
+        function setupStart() {
+            // ★ CHANGED: Увеличиваем дистанцию в 2 раза (было 2000, стало 4000)
+            const START_DIST_FROM_SURFACE = 4500;
+            const startDist = DS_R + START_DIST_FROM_SURFACE;
+            const vOrbit = Math.sqrt(GRAVITY_MU / startDist);
+            camera.position.copy(DS_POS).add(new THREE.Vector3(0, 0, startDist));
+            camera.lookAt(DS_POS);
+            shipVelocity.set(1, 0, 0).multiplyScalar(vOrbit);
+            shipForward.set(0, 0, -1).applyQuaternion(camera.quaternion);
+            shipRight.set(1, 0, 0).applyQuaternion(camera.quaternion);
+            shipUp.set(0, 1, 0).applyQuaternion(camera.quaternion);
+            thrustActive = false; thrustAccelActual = 0; thrustDir.set(0, 0, 0);
+        }
+
+        function initGame() {
+            scoreEl = document.getElementById('score'); healthEl = document.getElementById('health');
+            warningEl = document.getElementById('warning'); damageFlashEl = document.getElementById('damageFlash');
+            gameOverEl = document.getElementById('gameOver'); victoryEl = document.getElementById('victory');
+            startScreen = document.getElementById('startScreen'); fireInd = document.getElementById('fireIndicator');
+            speedEl = document.getElementById('speedometer'); initHint = document.getElementById('initialHint');
+            ammoBEl = document.getElementById('ammoBullets'); ammoREl = document.getElementById('ammoRockets');
+            fhTitle = document.getElementById('fhTitle'); fhMode = document.getElementById('fhMode');
+            fhThrust = document.getElementById('fhThrust'); fhDrift = document.getElementById('fhDrift');
+            fhOrbit1 = document.getElementById('fhOrbit1'); fhOrbit2 = document.getElementById('fhOrbit2');
+            fhGrav = document.getElementById('fhGrav'); flightHUD = document.getElementById('flightHUD');
+            dpW = document.getElementById('dpW'); dpA = document.getElementById('dpA');
+            dpS = document.getElementById('dpS'); dpD = document.getElementById('dpD');
+            dpSpace = document.getElementById('dpSpace'); dpCtrl = document.getElementById('dpCtrl');
+            modeToast = document.getElementById('modeToast');
+            hudC = document.getElementById('hudCanvas'); hudX = hudC.getContext('2d');
+            odpr = devicePixelRatio || 1; resizeHud();
+            oC = document.getElementById('orbitCanvas'); oX = oC.getContext('2d');
+            oC.width = OMS * odpr; oC.height = OMS * odpr; oX.scale(odpr, odpr);
+            rearRT = new THREE.WebGLRenderTarget(RRW, RRH, { minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, format: THREE.RGBAFormat });
+            rearCam = new THREE.PerspectiveCamera(70, RRW / RRH, 0.1, 5000);
+            rCE = document.getElementById('rearCanvas'); rCX = rCE.getContext('2d');
+            rCE.width = 280 * odpr; rCE.height = 100 * odpr; rCX.scale(odpr, odpr);
+            rPx = new Uint8Array(RRW * RRH * 4);
+            scene = new THREE.Scene(); scene.background = new THREE.Color(0x020208); scene.fog = new THREE.FogExp2(0x020208, 0.0008);
+            camera = new THREE.PerspectiveCamera(75, innerWidth / innerHeight, 0.1, 5000); camera.position.set(0, 20, 600);
+            renderer = new THREE.WebGLRenderer({ antialias: true }); renderer.setSize(innerWidth, innerHeight); document.body.appendChild(renderer.domElement);
+            scene.add(new THREE.AmbientLight(0x303050));
+            const sunLight = new THREE.DirectionalLight(0xffffff, 1.2); sunLight.position.set(100, 200, 500); scene.add(sunLight);
+            playerLight = new THREE.PointLight(0x88aaff, 0.8, 60); scene.add(playerLight);
+            const starGeo = new THREE.BufferGeometry(); const starPos = new Float32Array(300 * 3);
+            for (let i = 0; i < 300 * 3; i += 3) { const r = 800 + Math.random() * 800, th = Math.random() * TWO_PI, ph = Math.acos(Math.random() * 2 - 1); starPos[i] = Math.sin(ph) * Math.cos(th) * r; starPos[i + 1] = Math.sin(ph) * Math.sin(th) * r; starPos[i + 2] = Math.cos(ph) * r; }
+            starGeo.setAttribute('position', new THREE.BufferAttribute(starPos, 3));
+            scene.add(new THREE.Points(starGeo, new THREE.PointsMaterial({ color: 0xffffff, size: 1.5, transparent: true })));
+            deathStarGroup = new THREE.Group(); scene.add(deathStarGroup);
+            fleetGroup = new THREE.Group(); scene.add(fleetGroup);
+            setupInputHandlers(); clock = new THREE.Clock(); warningEl.style.display = 'none';
+            document.getElementById('startBtn').addEventListener('click', startGame);
+            gameOverEl.addEventListener('click', startGame); victoryEl.addEventListener('click', startGame);
+            addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); resizeHud(); });
+
+            // ★ NEW: Инициализация HUD режимов
+            updateAllyModeHUD();
+
+            animate();
+        }
+
+        function startGame() {
+            initAudio();
+            loadAllySounds();
+
+            score = 0; health = 250; simTime = 0; lmbHeld = rmbHeld = false; fireCooldown = 0; victoryAchieved = false;
+            flightMode = 'auto'; keys.w = keys.s = keys.a = keys.d = keys.q = keys.e = keys.space = keys.ctrl = false;
+            updateDirPad(); updateFlightHUD(); ammoBullets = MAX_BULLETS; ammoRockets = MAX_ROCKETS; updateAmmoHUD();
+            scoreEl.textContent = 'ОЧКИ: 0'; healthEl.textContent = '❤️ HP: 250'; fireInd.style.display = 'none';
+
+            // ★ CHANGED: Игра активна СРАЗУ! Никаких блокировок.
+            gameActive = true;
+            gameOver = false; gameOverEl.style.display = 'none'; victoryEl.style.display = 'none';
+            startScreen.style.display = 'none'; document.body.style.cursor = 'none';
+
+            const planetKeys = Object.keys(GameRegistry.planets);
+            if (planetKeys.length > 0) loadPlanet(planetKeys[0]);
+
+            setupStart();
+
+            // Спавним союзников сразу
+            const planetConfig = GameRegistry.planets[planetKeys[0]];
+            if (planetConfig && planetConfig.defense.alliedFleet) {
+                spawnAlliedSquad(planetConfig.defense.alliedFleet);
+            }
+
+            hintVisible = true; initHint.style.display = 'block'; initHint.style.opacity = '1';
+            beams.forEach(b => scene.remove(b.mesh)); beams.length = 0;
+            explosions.forEach(e => scene.remove(e.points)); explosions.length = 0;
+            projectiles.forEach(p => scene.remove(p.mesh)); projectiles.length = 0;
+            rockets.forEach(r => { scene.remove(r.mesh); if (r.trailParticles) r.trailParticles.forEach(p => scene.remove(p.mesh)); }); rockets.length = 0;
+
+            startPlayerEngineSound();
+            renderer.domElement.requestPointerLock();
+
+            allyMode = 1;
+            updateAllyModeHUD();
+
+            // ★ Запускаем диалог поверх активной игры
+            runDialogueSequence(introDialogue, () => {
+                console.log("Intro dialogue finished.");
+            });
+        }
+
+        function animate() {
+            const delta = Math.min(clock.getDelta(), 0.1);
+            if (gameActive && !gameOver ) simTime += delta;
+            if (gameActive && !gameOver && pointerLocked) {
+                updatePlayerPhysics(delta);
+                if (lmbHeld && ammoBullets > 0) { fireCooldown -= delta; if (fireCooldown <= 0) { fireCooldown = FIRE_RATE; playerShoot(); } }
+                orbitTimer += delta; if (orbitTimer > 0.1) { orbitTimer = 0; drawOrbitMap(); }
+                rearTimer += delta; if (rearTimer > 0.05) { rearTimer = 0; updateRearMirror(); }
+            } else updatePlayerEngineSound(0);
+            updateAI(delta);
+            updateProjectiles(delta); updateRockets(delta); updateExplosions(delta); updateBeams(delta); updateEnemyEngines();
+            drawHudMarkers();
+            scene.children.forEach(c => { if (c.isPoints) c.rotation.y += 0.00005; });
+            deathStarGroup.rotation.y += 0.0003;
+            renderer.render(scene, camera);
+            requestAnimationFrame(animate);
+        }
+
+        initGame();
+        // =====================================================================
+        // ===== END SECTION: GAME INIT & LOOP =================================
+        // =====================================================================
+    </script>
+</body>
+</html>
