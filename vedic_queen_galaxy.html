@@ -6,7 +6,7 @@
     <title>Звездные войны: Космический бой</title>
     <style>
         body { margin: 0; overflow: hidden; font-family: 'Arial', sans-serif; background-color: black; color: white; cursor: none; }
-        #info { position: absolute; top: 20px; left: 20px; background: rgba(0,0,0,0.7); padding: 10px 20px; border-radius: 8px; border: 1px solid #00aaff; pointer-events: none; user-select: none; z-index: 10; text-shadow: 0 0 10px #00aaff; }
+
         #controls { position: absolute; bottom: 30px; left: 50%; transform: translateX(-50%); background: rgba(0,0,0,0.8); padding: 12px 24px; border-radius: 30px; border: 1px solid #00aaff; color: #88ddff; font-size: 13px; letter-spacing: 1px; pointer-events: none; z-index: 10; text-transform: uppercase; box-shadow: 0 0 20px rgba(0,170,255,0.3); white-space: nowrap; }
         #crosshair { position: absolute; top: 50%; left: 50%; width: 24px; height: 24px; transform: translate(-50%, -50%); border: 2px solid #00aaff; border-radius: 50%; pointer-events: none; z-index: 20; box-shadow: 0 0 15px #00aaff; }
         #crosshair::before, #crosshair::after { content: ''; position: absolute; background: #00aaff; }
@@ -21,36 +21,61 @@
         #ammoHUD .divider { width: 1px; height: 30px; background: rgba(255,255,255,0.2); }
 
         /* Стили для Радио */
+        /* Стили для Радио (УВЕЛИЧЕННЫЕ) */
         #radioHUD {
             position: absolute;
-            top: 132px; /* Выравниваем по верху с AmmoHUD */
+            top: 180px; /* Под боезапасом */
             right: 20px; /* Прижимаем к правому краю */
-            /* left: 50%;  <-- УДАЛИТЬ или закомментировать */
-            /* transform: translateX(-50%); <-- УДАЛИТЬ или закомментировать */
 
-            background: rgba(0,0,0,0.8);
-            padding: 6px 15px;
-            border-radius: 8px;
-            border: 1px solid #aa88ff;
+            background: rgba(0,0,0,0.9); /* Более плотный фон */
+            padding: 12px 25px; /* Увеличенные отступы внутри кнопки */
+            border-radius: 12px; /* Более скругленные углы */
+            border: 2px solid #aa88ff; /* Более толстая рамка */
+
             color: #aa88ff;
             font-family: monospace;
-            font-size: 14px;
+            font-size: 16px; /* Увеличенный базовый шрифт */
             z-index: 19;
             text-align: center;
-            box-shadow: 0 0 15px rgba(170,136,255,0.3);
+            box-shadow: 0 0 20px rgba(170,136,255,0.4); /* Усиленное свечение */
             display: flex;
             align-items: center;
-            gap: 10px;
+            gap: 15px; /* Больше расстояние между элементами */
             transition: all 0.3s;
+            cursor: pointer; /* Курсор руки при наведении */
         }
+
         #radioHUD.active {
             border-color: #00ff88;
             color: #00ff88;
-            box-shadow: 0 0 15px rgba(0,255,136,0.4);
+            box-shadow: 0 0 25px rgba(0,255,136,0.5);
+            background: rgba(0,20,0,0.9);
         }
-        .radio-label { font-size: 10px; opacity: 0.7; letter-spacing: 1px; }
-        .radio-value { font-weight: bold; min-width: 80px; }
-        .radio-hint { font-size: 10px; opacity: 0.5; margin-left: 5px; }
+
+        .radio-label {
+            font-size: 12px;
+            opacity: 0.8;
+            letter-spacing: 2px;
+            font-weight: bold;
+        }
+
+        .radio-value {
+            font-weight: bold;
+            min-width: 100px;
+            font-size: 18px; /* Крупное название станции */
+        }
+
+        /* Стиль для подсказки клавиши R */
+        .radio-hint {
+            font-size: 14px;
+            font-weight: 900; /* Жирный шрифт */
+            color: #ffffff; /* Белый цвет для контраста */
+            background: rgba(255,255,255,0.15); /* Легкая подложка */
+            padding: 2px 8px;
+            border-radius: 4px;
+            border: 1px solid rgba(255,255,255,0.3);
+            margin-left: 10px;
+        }
 
         #flightHUD { position: absolute; bottom: 30px; left: 30px; background: rgba(0,0,0,0.82); padding: 12px 18px; border-radius: 10px; border: 2px solid #00ff88; color: #00ff88; font-size: 12px; font-weight: bold; text-shadow: 0 0 10px #00ff88; z-index: 10; font-family: monospace; box-shadow: 0 0 20px rgba(0,255,136,0.35); min-width: 250px; transition: border-color 0.2s, color 0.2s, box-shadow 0.2s; }
         #flightHUD.mode-auto { border-color: #cc88ff; color: #cc88ff; text-shadow: 0 0 10px #cc88ff; box-shadow: 0 0 20px rgba(204,136,255,0.35); }
@@ -238,6 +263,30 @@
         #crosshair, #health, #score, #ammoHUD, #flightHUD, #rearMirror, #orbitMap, #allyModeHUD, #dialogueOverlay {
             z-index: 20; /* Выше кабины (z-index: 5) */
         }
+        /* Стили для экрана паузы */
+        #pauseScreen {
+            position: absolute;
+            top: 50%; left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(0,0,0,0.85);
+            padding: 40px 60px;
+            border-radius: 15px;
+            border: 2px solid #00aaff;
+            color: #00aaff;
+            font-size: 36px;
+            font-weight: bold;
+            text-align: center;
+            z-index: 40; /* Выше кабины (5) и HUD (20), но ниже меню (50) */
+            display: none; /* Скрыт по умолчанию */
+            text-shadow: 0 0 20px #00aaff;
+            cursor: pointer;
+        }
+        #pauseScreen small {
+            font-size: 16px;
+            color: #aaa;
+            display: block;
+            margin-top: 15px;
+        }
 
 
     </style>
@@ -257,8 +306,6 @@
         <div class="speaker-name" id="dSpeaker"></div>
         <div class="dialogue-text" id="dText"></div>
     </div>
-
-    <div id="info">⚡ КОСМИЧЕСКИЙ БОЙ ⚡</div>
 
     <!-- ★ NEW: Боевой HUD (Здоровье + Флоты) -->
     <div id="combatHUD">
@@ -339,6 +386,8 @@
     <div id="controls">Колесо — режим | WASD+Space+Ctrl — тяга/курс | Q/E — крен | ЛКМ — пушки | ПКМ — ракета</div>
     <div id="warning">⚠️ ВРАГ ПРИБЛИЖАЕТСЯ ⚠️</div>
     <div id="damageFlash"></div>
+    <!-- ★ NEW: Экран паузы -->
+    <div id="pauseScreen">⏸️ ПАУЗА<br><small>Нажмите P или ESC чтобы продолжить</small></div>
     <div id="gameOver">💀 ВЫ УНИЧТОЖЕНЫ 💀<small>Нажмите, чтобы начать заново</small></div>
     <div id="victory">🏆 ФЛОТ УНИЧТОЖЕН! 🏆<small>Нажмите, чтобы начать заново</small></div>
     <div id="startScreen">
@@ -415,6 +464,8 @@
             { text: "Враг слишком далеко. Скучно.", url: "https://nx-pixel.github.io/vedic_queen_galaxy/sound/bored.wav" },
             { text: "Следите за орбитой, пилоты.", url: "https://nx-pixel.github.io/vedic_queen_galaxy/sound/orbit.wav" }
         ];
+
+        let isPaused = false;
 
   function findNearestEnemy(entity, ctx) {
       // Кэш: если цель жива и близко — используем её без пересчёта
@@ -912,6 +963,9 @@
             }, PRIO.COMMAND);
         }
 
+        // ★ NEW: Счетчик версий для предотвращения гонок (race conditions)
+        let radioRequestVersion = 0;
+
         function initRadio() {
             radioEl = document.getElementById('radioHUD');
             radioValEl = document.getElementById('radioStation');
@@ -919,27 +973,31 @@
         }
 
         function toggleRadio() {
+            // Увеличиваем версию при каждом нажатии
+            radioRequestVersion++;
+            const currentVersion = radioRequestVersion;
+
             radioMode = (radioMode + 1) % RADIO_STATIONS.length;
 
-            // Останавливаем текущее воспроизведение
+            // Останавливаем текущее воспроизведение НЕМЕДЛЕННО
             if (currentRadioSource) {
                 try { currentRadioSource.stop(); } catch(e){}
                 currentRadioSource = null;
             }
 
-            // Если выбран режим с музыкой - запускаем
+            // Если выбран режим с музыкой - запускаем (передаем версию)
             const station = RADIO_STATIONS[radioMode];
             if (station.url && audioCtx) {
-                playRadioLoop(station.url);
-                radioEl.classList.add('active');
+                playRadioLoop(station.url, currentVersion);
+                if (radioEl) radioEl.classList.add('active');
             } else {
-                radioEl.classList.remove('active');
+                if (radioEl) radioEl.classList.remove('active');
             }
 
             updateRadioDisplay();
         }
 
-        async function playRadioLoop(url) {
+        async function playRadioLoop(url, versionId) {
             if (!audioCtx) return;
             try {
                 // Проверяем кэш или грузим новый буфер
@@ -948,20 +1006,30 @@
                     const response = await fetch(url);
                     const arrayBuffer = await response.arrayBuffer();
                     buffer = await audioCtx.decodeAudioData(arrayBuffer);
-                    dialogueBuffers[url] = buffer; // Сохраняем в общий кэш диалогов
+                    dialogueBuffers[url] = buffer;
                 }
+
+                // ★ ПРОВЕРКА: Если версия изменилась (пользователь нажал R снова), прерываемся
+                if (versionId !== radioRequestVersion) return;
 
                 const source = audioCtx.createBufferSource();
                 source.buffer = buffer;
-                source.loop = true; // ★ Крутим по кругу
+                source.loop = true;
 
                 const gain = audioCtx.createGain();
-                gain.gain.value = 1.1; // Громкость радио 
+                gain.gain.value = 1.0; // ★ ГРОМКОСТЬ 100%
 
                 source.connect(gain);
                 gain.connect(masterGain);
                 source.start(0);
-                currentRadioSource = source;
+
+                // Сохраняем источник только если он актуален
+                if (versionId === radioRequestVersion) {
+                    currentRadioSource = source;
+                } else {
+                    // Если пока грузилось, пользователь переключил — выключаем этот источник
+                    try { source.stop(); } catch(e){}
+                }
             } catch (e) {
                 console.error("Radio load error:", e);
             }
@@ -971,6 +1039,7 @@
             if (!radioValEl) return;
             radioValEl.textContent = RADIO_STATIONS[radioMode].name;
         }
+
 
         async function loadQueenScream() {
             if (!audioCtx) return;
@@ -1950,6 +2019,13 @@ registerBehavior('guardian', (entity, delta, ctx) => {
                             toggleRadio();
                         }
                         break;
+                        case 'KeyP':
+                    case 'Escape':
+                        if (gameActive && !gameOver) {
+                            togglePause();
+                        }
+                        break;
+
                     default: return;
                 }
                 updateDirPad();
@@ -2624,26 +2700,68 @@ registerBehavior('guardian', (entity, delta, ctx) => {
         function animate() {
             aiUpdateSlot = (aiUpdateSlot + 1) % AI_UPDATE_SLOTS;
             const delta = Math.min(clock.getDelta(), 0.1);
-            if (gameActive && !gameOver ) simTime += delta;
-            if (gameActive && !gameOver && pointerLocked) {
-                updatePlayerPhysics(delta);
-                if (lmbHeld && ammoBullets > 0) { fireCooldown -= delta; if (fireCooldown <= 0) { fireCooldown = FIRE_RATE; playerShoot(); } }
-                orbitTimer += delta; if (orbitTimer > 0.1) { orbitTimer = 0; drawOrbitMap(); }
-                rearTimer += delta; if (rearTimer > 0.05) { rearTimer = 0; updateRearMirror(); }
-            } else updatePlayerEngineSound(0);
 
-            updateAI(delta);
-            updateProjectiles(delta); updateRockets(delta); updateExplosions(delta); updateBeams(delta); updateEnemyEngines(delta);
+            // ★ FIX: Если пауза, не обновляем simTime и физику
+            if (gameActive && !gameOver && !isPaused) {
+                simTime += delta;
 
-            // ★ NEW: Обновляем уровень детализации для всех кораблей
-            fleet.forEach(ship => updateShipLOD(ship, camera.position));
+                if (pointerLocked) {
+                    updatePlayerPhysics(delta);
+                    if (lmbHeld && ammoBullets > 0) {
+                        fireCooldown -= delta;
+                        if (fireCooldown <= 0) { fireCooldown = FIRE_RATE; playerShoot(); }
+                    }
+                }
 
+                orbitTimer += delta;
+                if (orbitTimer > 0.1) { orbitTimer = 0; drawOrbitMap(); }
+
+                rearTimer += delta;
+                if (rearTimer > 0.05) { rearTimer = 0; updateRearMirror(); }
+
+                updateAI(delta);
+                updateProjectiles(delta);
+                updateRockets(delta);
+                updateExplosions(delta);
+                updateBeams(delta);
+                updateEnemyEngines(delta);
+
+                // Обновляем LOD только если игра активна
+                fleet.forEach(ship => updateShipLOD(ship, camera.position));
+
+                deathStarGroup.rotation.y += 0.0003;
+            } else {
+                // Если пауза или игра окончена - глушим двигатель
+                updatePlayerEngineSound(0);
+            }
+
+            // HUD рисуем всегда, чтобы видеть интерфейс даже на паузе
             drawHudMarkers();
+
             scene.children.forEach(c => { if (c.isPoints) c.rotation.y += 0.00005; });
-            deathStarGroup.rotation.y += 0.0003;
+
             renderer.render(scene, camera);
             requestAnimationFrame(animate);
-            updateCombatHUD();
+
+            // Обновление CombatHUD можно оставить вне паузы, чтобы видеть цифры
+            if (gameActive) updateCombatHUD();
+        }
+
+        function togglePause() {
+            if (!gameActive || gameOver) return; // Не ставим на паузу, если игра не идет или окончена
+
+            isPaused = !isPaused;
+            const pauseEl = document.getElementById('pauseScreen');
+
+            if (isPaused) {
+                pauseEl.style.display = 'block';
+                if (document.pointerLockElement) document.exitPointerLock(); // Освобождаем курсор
+                stopPlayerEngineSound(); // Останавливаем звук двигателя
+            } else {
+                pauseEl.style.display = 'none';
+                renderer.domElement.requestPointerLock(); // Возвращаем захват мыши
+                startPlayerEngineSound(); // Возобновляем звук
+            }
         }
 
         initGame();
