@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>Тестер Боя</title>
+    <style>
+        body { background: #050510; color: white; font-family: 'Courier New', monospace; display: flex; justify-content: center; align-items: center; height: 100vh; margin: 0; }
+        .panel { background: rgba(0,0,0,0.9); border: 2px solid #00aaff; padding: 40px; border-radius: 15px; width: 420px; text-align: center; box-shadow: 0 0 30px rgba(0,170,255,0.3); }
+        h1 { color: #00aaff; margin-bottom: 30px; font-size: 24px; }
+        label { display: block; margin-top: 15px; color: #aaa; font-size: 14px; text-align: left; }
+        input, select { width: 100%; padding: 10px; background: #111; border: 1px solid #444; color: white; font-family: inherit; font-size: 16px; margin-top: 5px; box-sizing: border-box; }
+        button { margin-top: 30px; width: 100%; padding: 15px; background: #00aaff; border: none; color: black; font-weight: bold; font-size: 18px; cursor: pointer; font-family: inherit; text-transform: uppercase; transition: 0.2s; }
+        button:hover { background: white; box-shadow: 0 0 20px white; }
+        button:disabled { opacity: 0.5; cursor: not-allowed; }
+        #resultArea { margin-top: 30px; padding: 20px; border: 1px dashed #444; display: none; text-align: left; font-size: 16px; line-height: 1.8; }
+        .res-win { color: #00ff88; font-weight: bold; font-size: 20px; margin-bottom: 10px; }
+        .res-loss { color: #ff3333; font-weight: bold; font-size: 20px; margin-bottom: 10px; }
+        .res-evac { color: #ffaa00; font-weight: bold; font-size: 20px; margin-bottom: 10px; }
+    </style>
+</head>
+<body>
+
+<div class="panel">
+    <h1>⚡ НАСТРОЙКА БОЯ ⚡</h1>
+
+    <label>Планета:</label>
+    <select id="planetSelect">
+        <option value="saturn_prime">Сатурн Прайм</option>
+    </select>
+
+    <label>Атакующие корабли (Вы):</label>
+    <input type="number" id="attackerCount" value="65" min="1" max="500">
+
+    <label>Защитники (Империя):</label>
+    <input type="number" id="defenderCount" value="102" min="1" max="500">
+
+    <button id="launchBtn" onclick="runTest()">НАЧАТЬ СИМУЛЯЦИЮ</button>
+
+    <div id="resultArea"></div>
+</div>
+
+<!-- Подключаем bridge как обычный скрипт -->
+<script src="battle_bridge.js"></script>
+
+<script>
+async function runTest() {
+    const btn = document.getElementById('launchBtn');
+    const resArea = document.getElementById('resultArea');
+
+    btn.disabled = true;
+    btn.innerText = "ОЖИДАНИЕ РЕЗУЛЬТАТА...";
+    resArea.style.display = 'none';
+
+    const planet = document.getElementById('planetSelect').value;
+    const attCount = parseInt(document.getElementById('attackerCount').value) || 50;
+    const defCount = parseInt(document.getElementById('defenderCount').value) || 50;
+
+    try {
+        // ★ Этот вызов вы потом вставите в стратегию
+        const result = await BattleBridge.launchBattle(
+            planet,
+            attCount,
+            'vedic_squad',
+            defCount
+        );
+
+        // Отображение результата
+        resArea.style.display = 'block';
+        let statusClass = '';
+        let statusText = '';
+
+        if (result.outcome === 'evacuation') {
+            statusClass = 'res-evac';
+            statusText = '🚀 ЭВАКУАЦИЯ УСПЕШНА';
+        } else if (result.winner === 'attacker') {
+            statusClass = 'res-win';
+            statusText = '🏆 ПОБЕДА!';
+        } else {
+            statusClass = 'res-loss';
+            statusText = '💀 ПОРАЖЕНИЕ';
+        }
+
+        resArea.innerHTML = `
+            <div class="${statusClass}">${statusText}</div>
+            <b>Союзники:</b> ${result.attackerSurvivors} выжило<br>
+            <b>Противник:</b> ${result.defenderSurvivors} осталось<br>
+            <b>Тип исхода:</b> ${result.outcome || 'combat'}
+        `;
+
+    } catch (e) {
+        resArea.style.display = 'block';
+        resArea.innerHTML = `<span style="color:red">Ошибка: ${e.message}</span>`;
+    } finally {
+        btn.disabled = false;
+        btn.innerText = "НАЧАТЬ СИМУЛЯЦИЮ";
+    }
+}
+</script>
+</body>
+</html>

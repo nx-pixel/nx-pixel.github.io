@@ -1,0 +1,1546 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>Ведическая Стратегия: Галактика v4</title>
+    <style>
+        body { margin: 0; overflow: hidden; background-color: #050510; color: white; font-family: 'Courier New', monospace; user-select: none; }
+        canvas { display: block; cursor: grab; }
+        canvas:active { cursor: grabbing; }
+
+        #ui-layer { position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; }
+
+        #top-bar {
+            background: rgba(0, 0, 0, 0.9);
+            padding: 15px 30px;
+            border-bottom: 3px solid #444;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            pointer-events: auto;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.5);
+            gap: 15px;
+        }
+
+        .stat-box { font-size: 24px; font-weight: bold; letter-spacing: 1px; }
+        .vedic { color: #00ff88; text-shadow: 0 0 10px #00ff88; }
+        .imperial { color: #ff3333; text-shadow: 0 0 10px #ff3333; }
+        .anarchist { color: #ffcc00; text-shadow: 0 0 10px #ffcc00; }
+
+        button {
+            background: #222; border: 2px solid #00aaff; color: #00aaff;
+            padding: 12px 25px; font-family: inherit; cursor: pointer;
+            font-size: 20px; font-weight: bold; transition: 0.2s;
+            text-transform: uppercase;
+        }
+        button:hover { background: #00aaff; color: black; box-shadow: 0 0 15px #00aaff; }
+        button:disabled { opacity: 0.4; cursor: not-allowed; }
+        button:disabled:hover { background: #222; color: #00aaff; box-shadow: none; }
+
+        #skip-turn-btn {
+            border-color: #ffaa00;
+            color: #ffaa00;
+            display: none;
+        }
+        #skip-turn-btn:hover {
+            background: #ffaa00;
+            color: black;
+            box-shadow: 0 0 15px #ffaa00;
+        }
+
+        #ai-vedic-btn {
+            border-color: #00ff88;
+            color: #00ff88;
+            display: none;
+        }
+        #ai-vedic-btn:hover {
+            background: #00ff88;
+            color: black;
+            box-shadow: 0 0 15px #00ff88;
+        }
+
+        #autoplay-btn {
+            border-color: #aa00ff;
+            color: #aa00ff;
+            display: inline-block;
+        }
+        #autoplay-btn:hover {
+            background: #aa00ff;
+            color: black;
+            box-shadow: 0 0 15px #aa00ff;
+        }
+        #autoplay-btn.active {
+            background: #aa00ff;
+            color: black;
+            box-shadow: 0 0 15px #aa00ff;
+        }
+
+        #actionModal {
+            position: absolute; top: 50%; left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(10, 10, 20, 0.98);
+            border: 3px solid #00ff88;
+            padding: 40px;
+            border-radius: 15px;
+            z-index: 100;
+            display: none;
+            pointer-events: auto;
+            text-align: center;
+            box-shadow: 0 0 50px rgba(0, 255, 136, 0.4);
+            min-width: 450px;
+        }
+        #actionModal h2 { margin-top: 0; color: #00ff88; text-transform: uppercase; font-size: 28px; }
+        .slider-container { margin: 30px 0; }
+        input[type=range] { width: 100%; cursor: pointer; height: 10px; }
+        .action-info { font-size: 28px; margin: 15px 0; color: white; font-weight: bold; }
+        .modal-btns { display: flex; gap: 20px; justify-content: center; margin-top: 30px; }
+        .btn-cancel { border-color: #ff3333; color: #ff3333; }
+        .btn-cancel:hover { background: #ff3333; color: white; box-shadow: 0 0 15px #ff3333; }
+
+        #moveWarning {
+            color: #ffaa00;
+            font-size: 16px;
+            margin-top: 10px;
+            min-height: 20px;
+            font-weight: bold;
+        }
+
+        #reportModal {
+            position: absolute; top: 50%; left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(0, 0, 0, 0.98);
+            border: 4px solid #ffffff;
+            padding: 50px;
+            border-radius: 20px;
+            z-index: 200;
+            display: none;
+            pointer-events: auto;
+            text-align: center;
+            box-shadow: 0 0 80px rgba(255, 255, 255, 0.3);
+            min-width: 600px;
+            cursor: pointer;
+        }
+        #reportModal h1 { margin: 0 0 30px 0; font-size: 48px; text-transform: uppercase; letter-spacing: 3px; }
+        #reportModal .result-text { font-size: 28px; line-height: 1.6; margin-bottom: 30px; font-weight: bold; }
+        #reportModal .hint { font-size: 18px; color: #888; animation: blink 1.5s infinite; text-transform: uppercase; }
+        @keyframes blink { 50% { opacity: 0.3; } }
+
+        #skipModal {
+            position: absolute; top: 50%; left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(0, 0, 0, 0.98);
+            border: 4px solid #ffaa00;
+            padding: 40px;
+            border-radius: 20px;
+            z-index: 250;
+            display: none;
+            pointer-events: auto;
+            text-align: center;
+            box-shadow: 0 0 60px rgba(255, 170, 0, 0.4);
+            min-width: 500px;
+        }
+        #skipModal h2 { margin: 0 0 20px 0; font-size: 36px; text-transform: uppercase; color: #ffaa00; letter-spacing: 2px; }
+        #skipModal .skip-text { font-size: 22px; color: #ccc; margin-bottom: 30px; }
+        #skipModal button { border-color: #ffaa00; color: #ffaa00; }
+        #skipModal button:hover { background: #ffaa00; color: black; box-shadow: 0 0 15px #ffaa00; }
+
+        #controls-hint {
+            position: absolute; bottom: 20px; right: 20px;
+            background: rgba(0,0,0,0.7); padding: 15px;
+            border-radius: 10px; border: 1px solid #555;
+            font-size: 14px; color: #aaa; pointer-events: none;
+            text-align: right;
+        }
+    </style>
+</head>
+<body>
+
+<div id="ui-layer">
+    <div id="top-bar">
+        <div class="stat-box vedic">ВЕДИЧЕСКИЙ ФЛОТ: <span id="score-vedic">0</span></div>
+        <div class="stat-box imperial">ИМПЕРИЯ: <span id="score-imperial">0</span></div>
+        <div class="stat-box anarchist">АНАРХИСТЫ: <span id="score-anarchist">0</span></div>
+        <button id="ai-vedic-btn" onclick="aiVedicTurn()">ДОВЕРИТЬ РЕШЕНИЕ ВОЛХВАМ</button>
+        <button id="skip-turn-btn" onclick="skipTurn()">ПРОПУСТИТЬ ХОД</button>
+        <button id="autoplay-btn" onclick="toggleAutoplay()">АВТОИГРА</button>
+    </div>
+    <div id="controls-hint">
+        ЛКМ: Выбор / Перемещение карты<br>
+        Колесо: Масштаб<br>
+        Клик по своей планете → Клик по соседней: Действие<br>
+        ДОВЕРИТЬ РЕШЕНИЕ ВОЛХВАМ: ИИ сделает ход за вас<br>
+        ПРОПУСТИТЬ ХОД: завершить ход без действий<br>
+        АВТОИГРА: наблюдение без окон и нажатий
+    </div>
+</div>
+
+<div id="actionModal">
+    <h2 id="modalTitle">ПЛАНИРОВАНИЕ</h2>
+    <div style="color: #aaa; margin-bottom: 15px; font-size: 18px;">Из: <span id="sourceId"></span> → В: <span id="targetId"></span></div>
+    <div class="slider-container">
+        <input type="range" id="actionSlider" min="1" max="100" value="50">
+    </div>
+    <div class="action-info">
+        Отправить: <span id="sendCount" style="color:#00ff88">0</span>
+    </div>
+    <div style="font-size: 16px; color: #888; margin-top: 5px;">Останется в гарнизоне: <span id="garrisonCount">0</span></div>
+    <div id="moveWarning"></div>
+
+    <div class="modal-btns">
+        <!-- Старая кнопка авто-боя -->
+        <button id="confirmActionBtn" onclick="confirmAction()">АВТО-БОЙ</button>
+
+        <!-- Новая кнопка личного боя -->
+        <button id="personalBattleBtn" onclick="launchPersonalBattle()" style="display:none; border-color:#ffaa00; color:#ffaa00;">ЛИЧНОЕ РУКОВОДСТВО</button>
+
+        <button class="btn-cancel" onclick="closeActionModal()">ОТМЕНА</button>
+    </div>
+</div>
+
+<div id="reportModal" onclick="closeReportModal()">
+    <h1 id="reportTitle">ОТЧЕТ</h1>
+    <div id="reportContent" class="result-text"></div>
+    <div class="hint">[ Кликните для продолжения ]</div>
+</div>
+
+<div id="skipModal">
+    <h2 id="skipTitle">ПРОПУСК ХОДА</h2>
+    <div id="skipText" class="skip-text"></div>
+    <button onclick="closeSkipModal()">ОК</button>
+</div>
+
+<canvas id="gameCanvas"></canvas>
+
+<!-- Подключаем мост для связи с аркадой -->
+<script src="battle_bridge.js"></script>
+
+<script>
+const CONFIG = {
+    planetCount: 15,
+    maxShips: 200,
+    productionMin: 1,
+    productionMax: 8,
+    startProduction: 5,
+    weakThreshold: 1.5,
+    aiDiscretization: 8,
+    searchDepth: {
+        vedic: 2,
+        imperial: 1,
+        anarchist: 1
+    },
+    weights: {
+        planetCount: 10,
+        production: 25,
+        ships: 1.0,
+        weakProduction: 3,
+        enemyWeakProduction: 3,
+        eliminatedEnemy: 500
+    }
+};
+
+const FACTIONS = {
+    VEDIC: { id: 'vedic', name: 'Ведическое Королевство', color: '#00ff88' },
+    IMPERIAL: { id: 'imperial', name: 'Империя', color: '#ff3333' },
+    ANARCHIST: { id: 'anarchist', name: 'Анархисты', color: '#ffcc00' },
+    NEUTRAL: { id: 'neutral', name: 'Нейтралы', color: '#888888' }
+};
+
+const PREFIXES = ["Веда", "Импер", "Анари", "Космо", "Нео", "Стар", "Гелио", "Крон", "Зенит", "Омега", "Альфа", "Прайм"];
+const SUFFIXES = ["Прайм", "Сити", "База", "Станция", "Хаб", "Форпост", "Цитадель", "Узел", "Сектор", "VII", "IX", "Delta"];
+
+function generatePlanetName() {
+    const p = PREFIXES[Math.floor(Math.random() * PREFIXES.length)];
+    const s = SUFFIXES[Math.floor(Math.random() * SUFFIXES.length)];
+    return `${p}-${s}`;
+}
+
+let planets = [];
+let connections = [];
+let selectedPlanet = null;
+let turn = 1;
+let gameOver = false;
+
+// ★ FIX: Сделайте эти переменные глобальными и инициализируйте null
+let pendingSourcePlanet = null;
+let pendingTargetPlanet = null;
+let isMovingMode = false; // Добавим и этот флаг, если его нет
+
+let cameraOffset = { x: 0, y: 0 };
+let cameraScale = 1.0;
+let isDragging = false;
+let lastMousePos = { x: 0, y: 0 };
+
+let activeAnimation = null;
+let gamePausedForReport = false;
+let reportFromAI = false;
+
+const aiQueue = [FACTIONS.IMPERIAL.id, FACTIONS.ANARCHIST.id];
+let currentAiIndex = -1;
+let aiTurnInProgress = false;
+
+// Автоигра
+let autoplay = false;
+const AUTOPLAY_ORDER = [FACTIONS.VEDIC.id, FACTIONS.IMPERIAL.id, FACTIONS.ANARCHIST.id];
+let autoplayIndex = -1;
+
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+let width, height;
+
+let stars = [];
+let nebulaClouds = [];
+
+function resize() {
+    width = window.innerWidth;
+    height = window.innerHeight;
+    canvas.width = width;
+    canvas.height = height;
+    generateStars();
+}
+window.addEventListener('resize', resize);
+resize();
+
+function generateStars() {
+    stars = [];
+    const count = Math.floor((width * height) / 6000);
+    for (let i = 0; i < count; i++) {
+        stars.push({
+            x: Math.random() * width,
+            y: Math.random() * height,
+            r: Math.random() * 1.8 + 0.2,
+            alpha: Math.random() * 0.8 + 0.2,
+            twinkle: Math.random() * Math.PI * 2,
+            speed: Math.random() * 0.02 + 0.005
+        });
+    }
+
+    nebulaClouds = [];
+    for (let i = 0; i < 4; i++) {
+        nebulaClouds.push({
+            x: Math.random() * width,
+            y: Math.random() * height,
+            r: 250 + Math.random() * 250,
+            color: ['rgba(80, 40, 160, 0.12)', 'rgba(20, 80, 160, 0.10)', 'rgba(160, 40, 120, 0.08)', 'rgba(40, 140, 140, 0.08)'][i % 4]
+        });
+    }
+}
+
+let time = 0;
+
+function drawBackground() {
+    const bgGrad = ctx.createRadialGradient(width / 2, height / 2, 100, width / 2, height / 2, Math.max(width, height));
+    bgGrad.addColorStop(0, '#0a0a1a');
+    bgGrad.addColorStop(1, '#020208');
+    ctx.fillStyle = bgGrad;
+    ctx.fillRect(0, 0, width, height);
+
+    nebulaClouds.forEach(n => {
+        const g = ctx.createRadialGradient(n.x, n.y, 0, n.x, n.y, n.r);
+        g.addColorStop(0, n.color);
+        g.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = g;
+        ctx.fillRect(n.x - n.r, n.y - n.r, n.r * 2, n.r * 2);
+    });
+
+    stars.forEach(s => {
+        const tw = 0.6 + 0.4 * Math.sin(time * s.speed * 60 + s.twinkle);
+        ctx.globalAlpha = s.alpha * tw;
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+        ctx.fill();
+    });
+    ctx.globalAlpha = 1;
+}
+
+class Planet {
+    constructor(id, x, y) {
+        this.id = id;
+        this.x = x;
+        this.y = y;
+        this.name = generatePlanetName();
+        this.radius = 22 + Math.random() * 10;
+        this.owner = FACTIONS.NEUTRAL.id;
+        this.ships = 10 + Math.floor(Math.random() * 30);
+        this.production = CONFIG.productionMin + Math.floor(Math.random() * (CONFIG.productionMax - CONFIG.productionMin + 1));
+        this.connections = [];
+        this.rotation = Math.random() * Math.PI * 2;
+        this.rotationSpeed = (Math.random() - 0.5) * 0.01;
+        this.tilt = Math.random() * 0.5 - 0.25;
+        this.hasRing = Math.random() < 0.3;
+    }
+
+    draw(ctx, isSelected, isTargetable) {
+        const faction = Object.values(FACTIONS).find(f => f.id === this.owner);
+        const screenX = (this.x + cameraOffset.x) * cameraScale + width / 2;
+        const screenY = (this.y + cameraOffset.y) * cameraScale + height / 2;
+        const screenR = this.radius * cameraScale;
+
+        if (screenX < -100 || screenX > width + 100 || screenY < -100 || screenY > height + 100) return;
+
+        const glowGrad = ctx.createRadialGradient(screenX, screenY, screenR * 0.5, screenX, screenY, screenR * 2.2);
+        glowGrad.addColorStop(0, faction.color + '66');
+        glowGrad.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = glowGrad;
+        ctx.beginPath();
+        ctx.arc(screenX, screenY, screenR * 2.2, 0, Math.PI * 2);
+        ctx.fill();
+
+        if (this.hasRing) {
+            ctx.save();
+            ctx.translate(screenX, screenY);
+            ctx.rotate(this.tilt);
+            ctx.scale(1, 0.35);
+            ctx.beginPath();
+            ctx.arc(0, 0, screenR * 1.6, 0, Math.PI * 2);
+            ctx.strokeStyle = faction.color + '88';
+            ctx.lineWidth = 3 * cameraScale;
+            ctx.stroke();
+            ctx.restore();
+        }
+
+        const grad = ctx.createRadialGradient(
+            screenX - screenR * 0.35, screenY - screenR * 0.35, screenR * 0.1,
+            screenX, screenY, screenR
+        );
+        grad.addColorStop(0, faction.color);
+        grad.addColorStop(0.5, '#222');
+        grad.addColorStop(1, '#050505');
+
+        ctx.beginPath();
+        ctx.arc(screenX, screenY, screenR, 0, Math.PI * 2);
+        ctx.fillStyle = grad;
+        ctx.fill();
+
+        ctx.lineWidth = (isSelected ? 4 : 2) * cameraScale;
+        ctx.strokeStyle = faction.color;
+        ctx.shadowBlur = isSelected ? 25 : 12;
+        ctx.shadowColor = faction.color;
+        ctx.stroke();
+        ctx.shadowBlur = 0;
+
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(screenX, screenY, screenR, 0, Math.PI * 2);
+        ctx.clip();
+        const shadeGrad = ctx.createLinearGradient(
+            screenX - screenR, screenY - screenR,
+            screenX + screenR, screenY + screenR
+        );
+        shadeGrad.addColorStop(0, 'rgba(255,255,255,0.15)');
+        shadeGrad.addColorStop(0.5, 'rgba(0,0,0,0)');
+        shadeGrad.addColorStop(1, 'rgba(0,0,0,0.6)');
+        ctx.fillStyle = shadeGrad;
+        ctx.fillRect(screenX - screenR, screenY - screenR, screenR * 2, screenR * 2);
+        ctx.restore();
+
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(screenX, screenY, screenR, 0, Math.PI * 2);
+        ctx.clip();
+        ctx.translate(screenX, screenY);
+        ctx.rotate(this.rotation);
+        ctx.beginPath();
+        ctx.ellipse(screenR * 0.3, -screenR * 0.2, screenR * 0.25, screenR * 0.15, 0, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(0,0,0,0.25)';
+        ctx.fill();
+        ctx.restore();
+
+        if (isTargetable) {
+            ctx.strokeStyle = '#ffffff';
+            ctx.setLineDash([8, 8]);
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.arc(screenX, screenY, screenR + 8 * cameraScale, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.setLineDash([]);
+        }
+
+        ctx.fillStyle = '#ccc';
+        ctx.font = `bold ${Math.max(12, 14 * cameraScale)}px Courier New`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'alphabetic';
+        const label = `${this.name} (${this.production})`;
+        ctx.fillText(label, screenX, screenY - screenR - 15);
+
+        ctx.fillStyle = 'rgba(0,0,0,0.65)';
+        ctx.beginPath();
+        ctx.arc(screenX, screenY, screenR * 0.55, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = 'white';
+        ctx.font = `bold ${Math.max(16, 20 * cameraScale)}px Courier New`;
+        ctx.textBaseline = 'middle';
+        ctx.fillText(this.ships, screenX, screenY);
+
+        ctx.fillStyle = faction.color;
+        ctx.fillRect(screenX - screenR * 0.5, screenY + screenR + 10, screenR, 4);
+        ctx.textBaseline = 'alphabetic';
+    }
+}
+
+function generateGalaxy() {
+    planets = [];
+    connections = [];
+
+    const cols = 5;
+    const rows = 3;
+    const cellW = 320;
+    const cellH = 320;
+    const jitter = 60;
+
+    const grid = [];
+    for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+            const baseX = (c - (cols - 1) / 2) * cellW;
+            const baseY = (r - (rows - 1) / 2) * cellH;
+            const x = baseX + (Math.random() - 0.5) * 2 * jitter;
+            const y = baseY + (Math.random() - 0.5) * 2 * jitter;
+            grid.push({ x, y, r, c });
+        }
+    }
+
+    const shuffled = grid.slice().sort(() => Math.random() - 0.5);
+
+    for (let i = 0; i < shuffled.length; i++) {
+        const g = shuffled[i];
+        const p = new Planet(i, g.x, g.y);
+        planets.push(p);
+    }
+
+    const maxEdgeLen = cellW * 1.35;
+    const kNearest = 3;
+
+    for (let i = 0; i < planets.length; i++) {
+        const p = planets[i];
+        const dists = planets
+            .map((q, j) => ({ j, d: Math.hypot(p.x - q.x, p.y - q.y) }))
+            .filter(o => o.j !== i)
+            .sort((a, b) => a.d - b.d);
+
+        let added = 0;
+        for (const o of dists) {
+            if (added >= kNearest) break;
+            if (o.d > maxEdgeLen) break;
+            if (!p.connections.includes(o.j)) {
+                addConnection(i, o.j);
+                added++;
+            }
+        }
+    }
+
+    ensureConnected();
+
+    planets[0].owner = FACTIONS.VEDIC.id;
+    planets[0].ships = 80;
+    planets[0].production = CONFIG.startProduction;
+
+    let maxDist = 0; let impIdx = 0;
+    planets.forEach((p, idx) => {
+        const d = Math.hypot(p.x - planets[0].x, p.y - planets[0].y);
+        if (d > maxDist) { maxDist = d; impIdx = idx; }
+    });
+    planets[impIdx].owner = FACTIONS.IMPERIAL.id;
+    planets[impIdx].ships = 90;
+    planets[impIdx].production = CONFIG.startProduction;
+
+    let anIdx = Math.floor(Math.random() * planets.length);
+    while (anIdx === 0 || anIdx === impIdx) anIdx = Math.floor(Math.random() * planets.length);
+    planets[anIdx].owner = FACTIONS.ANARCHIST.id;
+    planets[anIdx].ships = 80;
+    planets[anIdx].production = CONFIG.startProduction;
+}
+
+function ensureConnected() {
+    const visited = new Set();
+    const components = [];
+
+    for (let i = 0; i < planets.length; i++) {
+        if (visited.has(i)) continue;
+        const comp = [];
+        const stack = [i];
+        visited.add(i);
+        while (stack.length) {
+            const cur = stack.pop();
+            comp.push(cur);
+            for (const nb of planets[cur].connections) {
+                if (!visited.has(nb)) {
+                    visited.add(nb);
+                    stack.push(nb);
+                }
+            }
+        }
+        components.push(comp);
+    }
+
+    if (components.length <= 1) return;
+
+    while (components.length > 1) {
+        let best = null;
+        for (let a = 0; a < components.length; a++) {
+            for (let b = a + 1; b < components.length; b++) {
+                for (const i of components[a]) {
+                    for (const j of components[b]) {
+                        const d = Math.hypot(planets[i].x - planets[j].x, planets[i].y - planets[j].y);
+                        if (!best || d < best.d) {
+                            best = { i, j, d, a, b };
+                        }
+                    }
+                }
+            }
+        }
+        if (!best) break;
+        addConnection(best.i, best.j);
+        const merged = components[best.a].concat(components[best.b]);
+        components.splice(best.b, 1);
+        components.splice(best.a, 1);
+        components.push(merged);
+    }
+}
+
+function addConnection(id1, id2) {
+    if (!planets[id1].connections.includes(id2)) {
+        planets[id1].connections.push(id2);
+        planets[id2].connections.push(id1);
+        connections.push({ from: id1, to: id2 });
+    }
+}
+
+function calculateBattle(attackForce, defenseShips) {
+    const defenseForce = defenseShips * 1.3;
+
+    if (attackForce > defenseForce) {
+        const survivors = Math.max(1, Math.floor(attackForce * 0.65));
+        return {
+            winner: 'attacker',
+            attackerSurvivors: survivors,
+            attackerLost: attackForce - survivors,
+            defenderLost: defenseShips,
+            defenderSurvivors: 0
+        };
+    } else {
+        const ratio = attackForce / defenseForce;
+        const survivalRate = Math.max(0.1, Math.min(0.5, ratio * 0.5));
+        const attackerSurvivors = Math.floor(attackForce * survivalRate);
+        const attackerLost = attackForce - attackerSurvivors;
+        const defendersLost = Math.floor(defenseShips * 0.2);
+        return {
+            winner: 'defender',
+            attackerSurvivors,
+            attackerLost,
+            defenderLost: defendersLost,
+            defenderSurvivors: defenseShips - defendersLost
+        };
+    }
+}
+
+function resolveBattle(attackerId, defenderId, attackForce, attackerFaction) {
+    const fromPlanet = planets.find(p => p.id === attackerId);
+    const defPlanet = planets.find(p => p.id === defenderId);
+
+    const result = calculateBattle(attackForce, defPlanet.ships);
+
+    let title, resultText, colorClass;
+
+    if (result.winner === 'attacker') {
+        defPlanet.owner = attackerFaction;
+        defPlanet.ships = Math.min(CONFIG.maxShips, result.attackerSurvivors);
+
+        title = "ПОБЕДА!";
+        resultText = `Флот ${getFactionName(attackerFaction)} захватил сектор <b>${defPlanet.name}</b>.<br>` +
+                     `Потери: ${result.attackerLost} кораблей. Выжило: ${result.attackerSurvivors}.`;
+        colorClass = "log-good";
+    } else {
+        defPlanet.ships = Math.max(0, result.defenderSurvivors);
+
+        if (result.attackerSurvivors > 0 && fromPlanet && fromPlanet.owner === attackerFaction) {
+            fromPlanet.ships = Math.min(CONFIG.maxShips, fromPlanet.ships + result.attackerSurvivors);
+        }
+
+        title = "ПОРАЖЕНИЕ";
+        resultText = `Атака на сектор <b>${defPlanet.name}</b> отбита.<br>` +
+                     `Потери атакующих: ${result.attackerLost}. ` +
+                     (result.attackerSurvivors > 0
+                         ? `Уцелело и вернулось: ${result.attackerSurvivors}.`
+                         : `Флот уничтожен полностью.`) +
+                     `<br>Защитник потерял: ${result.defenderLost}.`;
+        colorClass = "log-bad";
+    }
+
+    if (!autoplay) {
+        showReport(title, resultText, colorClass);
+    } else {
+        finishActionAfterBattle();
+    }
+}
+
+function performMove(sourceId, targetId, force) {
+    const target = planets.find(p => p.id === targetId);
+
+    const freeSpace = CONFIG.maxShips - target.ships;
+    if (freeSpace <= 0) {
+        if (!autoplay) {
+            showReport("ПЕРЕБРОСКА НЕВОЗМОЖНА", `Сектор <b>${target.name}</b> уже заполнен (${target.ships}/${CONFIG.maxShips}).`, "log-bad");
+        } else {
+            finishActionAfterBattle();
+        }
+        return;
+    }
+    if (force > freeSpace) {
+        force = freeSpace;
+    }
+
+    target.ships += force;
+
+    if (!autoplay) {
+        showReport("ПЕРЕБРОСКА", `Флот успешно передислоцирован в сектор <b>${target.name}</b>.<br>Гарнизон усилен на ${force} единиц.`, "log-neutral");
+    } else {
+        finishActionAfterBattle();
+    }
+}
+
+function getFactionName(id) {
+    return Object.values(FACTIONS).find(f => f.id === id).name;
+}
+
+function isAggressiveFaction(ownerId) {
+    return ownerId === FACTIONS.VEDIC.id
+        || ownerId === FACTIONS.IMPERIAL.id
+        || ownerId === FACTIONS.ANARCHIST.id;
+}
+
+function factionIsAlive(factionId) {
+    return planets.some(p => p.owner === factionId);
+}
+
+// ============================================================
+// ВИРТУАЛЬНОЕ СОСТОЯНИЕ ДЛЯ ПЕРЕБОРА
+// ============================================================
+
+function cloneState() {
+    return planets.map(p => ({
+        id: p.id,
+        owner: p.owner,
+        ships: p.ships,
+        production: p.production,
+        connections: p.connections.slice()
+    }));
+}
+
+const FACTION_ORDER = [FACTIONS.VEDIC.id, FACTIONS.IMPERIAL.id, FACTIONS.ANARCHIST.id];
+
+function nextActiveFaction(state, currentFaction) {
+    const idx = FACTION_ORDER.indexOf(currentFaction);
+    for (let step = 1; step <= FACTION_ORDER.length; step++) {
+        const cand = FACTION_ORDER[(idx + step) % FACTION_ORDER.length];
+        if (state.some(p => p.owner === cand)) return cand;
+    }
+    return null;
+}
+
+function generateMoves(state, factionId, D) {
+    const moves = [{ type: 'skip' }];
+
+    for (const p of state) {
+        if (p.owner !== factionId) continue;
+        if (p.ships <= 0) continue;
+
+        for (const toId of p.connections) {
+            const target = state.find(q => q.id === toId);
+            if (!target) continue;
+
+            let maxForce;
+            if (target.owner === factionId) {
+                const freeSpace = CONFIG.maxShips - target.ships;
+                if (freeSpace <= 0) continue;
+                maxForce = Math.min(p.ships, freeSpace);
+            } else {
+                maxForce = p.ships;
+            }
+
+            if (maxForce <= 0) continue;
+
+            const forces = [];
+            for (let k = 1; k <= D; k++) {
+                const f = Math.floor(maxForce * k / D);
+                if (f > 0 && !forces.includes(f)) forces.push(f);
+            }
+            if (forces.length === 0 || forces[forces.length - 1] !== maxForce) {
+                forces.push(maxForce);
+            }
+
+            for (const force of forces) {
+                moves.push({
+                    type: target.owner === factionId ? 'move' : 'attack',
+                    fromId: p.id,
+                    toId: target.id,
+                    force: force
+                });
+            }
+        }
+    }
+
+    return moves;
+}
+
+function applyMoveVirtual(state, move, factionId) {
+    if (move.type === 'skip') return;
+
+    const from = state.find(p => p.id === move.fromId);
+    const to = state.find(p => p.id === move.toId);
+    if (!from || !to) return;
+
+    const force = Math.min(move.force, from.ships);
+    if (force <= 0) return;
+
+    from.ships -= force;
+
+    if (move.type === 'move') {
+        const freeSpace = CONFIG.maxShips - to.ships;
+        const actual = Math.min(force, freeSpace);
+        to.ships += actual;
+        from.ships += force - actual;
+    } else {
+        const result = calculateBattle(force, to.ships);
+        if (result.winner === 'attacker') {
+            to.owner = factionId;
+            to.ships = Math.min(CONFIG.maxShips, result.attackerSurvivors);
+        } else {
+            to.ships = Math.max(0, result.defenderSurvivors);
+            if (result.attackerSurvivors > 0 && from.owner === factionId) {
+                from.ships = Math.min(CONFIG.maxShips, from.ships + result.attackerSurvivors);
+            }
+        }
+    }
+}
+
+function evaluate(state, factionId) {
+    const W = CONFIG.weights;
+    let score = 0;
+
+    const myPlanets = state.filter(p => p.owner === factionId);
+
+    for (const p of myPlanets) {
+        score += W.planetCount;
+        score += p.production * W.production;
+        score += p.ships * W.ships;
+    }
+
+    const weakTargets = new Set();
+    for (const p of myPlanets) {
+        for (const nbId of p.connections) {
+            const q = state.find(x => x.id === nbId);
+            if (!q) continue;
+            if (q.owner === factionId) continue;
+            if (weakTargets.has(q.id)) continue;
+            if (p.ships > q.ships * CONFIG.weakThreshold) {
+                weakTargets.add(q.id);
+                score += q.production * W.weakProduction;
+            }
+        }
+    }
+
+    const enemyWeak = new Set();
+    for (const q of state) {
+        if (q.owner === factionId) continue;
+        if (q.owner === FACTIONS.NEUTRAL.id) continue;
+        if (!isAggressiveFaction(q.owner)) continue;
+        if (enemyWeak.has(q.id)) continue;
+
+        for (const nbId of q.connections) {
+            const e = state.find(x => x.id === nbId);
+            if (!e) continue;
+            if (e.owner !== q.owner) continue;
+            if (e.ships > q.ships * CONFIG.weakThreshold) {
+                enemyWeak.add(q.id);
+                score -= q.production * W.enemyWeakProduction;
+                break;
+            }
+        }
+    }
+
+    // Бонус за выбитых из игры врагов
+    for (const enemyId of FACTION_ORDER) {
+        if (enemyId === factionId) continue;
+        if (enemyId === FACTIONS.NEUTRAL.id) continue;
+        const alive = state.some(p => p.owner === enemyId);
+        if (!alive) {
+            score += W.eliminatedEnemy;
+        }
+    }
+
+    return score;
+}
+
+function findBestMove(state, factionId, depth, D) {
+    const moves = generateMoves(state, factionId, D);
+
+    let bestMove = moves[0];
+    let bestScore = -Infinity;
+
+    for (const move of moves) {
+        const nextState = state.map(p => ({ ...p, connections: p.connections.slice() }));
+        applyMoveVirtual(nextState, move, factionId);
+
+        let score;
+        if (depth <= 1) {
+            score = evaluate(nextState, factionId);
+        } else {
+            const nextFaction = nextActiveFaction(nextState, factionId);
+            if (!nextFaction) {
+                score = evaluate(nextState, factionId);
+            } else {
+                const answer = findBestMove(nextState, nextFaction, depth - 1, D);
+                const afterAnswer = nextState.map(p => ({ ...p, connections: p.connections.slice() }));
+                applyMoveVirtual(afterAnswer, answer.move, nextFaction);
+                score = evaluate(afterAnswer, factionId);
+            }
+        }
+
+        if (score > bestScore) {
+            bestScore = score;
+            bestMove = move;
+        }
+    }
+
+    return { move: bestMove, score: bestScore };
+}
+
+function getSearchDepth(factionId) {
+    return CONFIG.searchDepth[factionId] ?? 1;
+}
+
+function aiTurn(factionId) {
+    if (!factionIsAlive(factionId)) return false;
+
+    const state = cloneState();
+    const depth = getSearchDepth(factionId);
+    const result = findBestMove(state, factionId, depth, CONFIG.aiDiscretization);
+    const move = result.move;
+
+    if (!move || move.type === 'skip') {
+        return false;
+    }
+
+    startAnimation(move.fromId, move.toId, move.force, factionId, move.type);
+    return true;
+}
+
+function aiVedicTurn() {
+    if (gameOver || gamePausedForReport || activeAnimation) return;
+    if (currentAiIndex !== -1) return;
+    if (autoplay) return;
+
+    if (!factionIsAlive(FACTIONS.VEDIC.id)) return;
+
+    const state = cloneState();
+    const depth = getSearchDepth(FACTIONS.VEDIC.id);
+    const result = findBestMove(state, FACTIONS.VEDIC.id, depth, CONFIG.aiDiscretization);
+    const move = result.move;
+
+    if (!move || move.type === 'skip') {
+        showSkipModal(FACTIONS.VEDIC.id);
+        return;
+    }
+
+    startAnimation(move.fromId, move.toId, move.force, FACTIONS.VEDIC.id, move.type);
+}
+
+function startAnimation(fromId, toId, ships, faction, type) {
+    const fromP = planets.find(p => p.id === fromId);
+    const toP = planets.find(p => p.id === toId);
+
+    const actualShips = Math.min(ships, fromP.ships);
+    fromP.ships -= actualShips;
+
+    activeAnimation = {
+        from: fromP,
+        to: toP,
+        ships: actualShips,
+        faction: faction,
+        type: type,
+        progress: 0,
+        speed: 0.015
+    };
+}
+
+function updateAnimation() {
+    if (!activeAnimation) return;
+
+    activeAnimation.progress += activeAnimation.speed;
+
+    if (activeAnimation.progress >= 1) {
+        const anim = activeAnimation;
+        activeAnimation = null;
+
+        if (anim.type === 'attack') {
+            resolveBattle(anim.from.id, anim.to.id, anim.ships, anim.faction);
+        } else {
+            performMove(anim.from.id, anim.to.id, anim.ships);
+        }
+    }
+}
+
+function finishActionAfterBattle() {
+    if (autoplay) {
+        setTimeout(() => {
+            advanceAutoplay();
+        }, 200);
+    }
+}
+
+function drawAnimation() {
+    if (!activeAnimation) return;
+
+    const { from, to, progress, faction, ships } = activeAnimation;
+
+    const fromX = (from.x + cameraOffset.x) * cameraScale + width / 2;
+    const fromY = (from.y + cameraOffset.y) * cameraScale + height / 2;
+    const toX = (to.x + cameraOffset.x) * cameraScale + width / 2;
+    const toY = (to.y + cameraOffset.y) * cameraScale + height / 2;
+
+    const curX = fromX + (toX - fromX) * progress;
+    const curY = fromY + (toY - fromY) * progress;
+
+    ctx.beginPath();
+    ctx.moveTo(fromX, fromY);
+    ctx.lineTo(toX, toY);
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.25)';
+    ctx.setLineDash([5, 5]);
+    ctx.lineWidth = 2 * cameraScale;
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    const f = Object.values(FACTIONS).find(fac => fac.id === faction);
+    ctx.shadowBlur = 15;
+    ctx.shadowColor = f.color;
+    ctx.fillStyle = f.color;
+
+    ctx.save();
+    ctx.translate(curX, curY);
+    const angle = Math.atan2(toY - fromY, toX - fromX);
+    ctx.rotate(angle);
+
+    const size = 15 * cameraScale;
+    ctx.beginPath();
+    ctx.moveTo(size, 0);
+    ctx.lineTo(-size * 0.8, -size * 0.6);
+    ctx.lineTo(-size * 0.8, size * 0.6);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.restore();
+    ctx.shadowBlur = 0;
+
+    ctx.fillStyle = 'white';
+    ctx.font = `bold ${16 * cameraScale}px Courier New`;
+    ctx.textAlign = 'center';
+    ctx.fillText(ships, curX, curY - 20 * cameraScale);
+}
+
+const actionModal = document.getElementById('actionModal');
+const reportModal = document.getElementById('reportModal');
+const skipModal = document.getElementById('skipModal');
+const slider = document.getElementById('actionSlider');
+const skipTurnBtn = document.getElementById('skip-turn-btn');
+const aiVedicBtn = document.getElementById('ai-vedic-btn');
+const autoplayBtn = document.getElementById('autoplay-btn');
+const confirmActionBtn = document.getElementById('confirmActionBtn');
+const personalBattleBtn = document.getElementById('personalBattleBtn');
+const moveWarning = document.getElementById('moveWarning');
+
+function openActionModal(source, target, isMove) {
+    pendingSourcePlanet = source;
+    pendingTargetPlanet = target;
+    isMovingMode = isMove;
+
+    document.getElementById('modalTitle').innerText = isMove ? "ПЕРЕБРОСКА ФЛОТА" : "ПЛАН АТАКИ";
+    document.getElementById('sourceId').innerText = source.name;
+    document.getElementById('targetId').innerText = target.name;
+
+    let maxSend;
+    if (isMove) {
+        const freeSpace = CONFIG.maxShips - target.ships;
+        const maxFromSource = Math.max(0, source.ships - 1);
+        maxSend = Math.min(maxFromSource, freeSpace);
+
+        if (maxSend <= 0) {
+            slider.min = 0;
+            slider.max = 0;
+            slider.value = 0;
+            moveWarning.innerText = freeSpace <= 0
+                ? `Сектор ${target.name} заполнен (${target.ships}/${CONFIG.maxShips}). Переброска невозможна.`
+                : `В гарнизоне ${source.name} недостаточно кораблей для переброски.`;
+            confirmActionBtn.disabled = true;
+            personalBattleBtn.style.display = 'none'; // Скрываем кнопку личного боя при переброске
+        } else {
+            slider.min = 1;
+            slider.max = maxSend;
+            slider.value = Math.min(maxSend, Math.max(1, Math.floor(maxSend * 0.5)));
+            moveWarning.innerText = `Свободно в ${target.name}: ${freeSpace} / ${CONFIG.maxShips}`;
+            confirmActionBtn.disabled = false;
+            personalBattleBtn.style.display = 'none'; // Скрываем кнопку личного боя при переброске
+        }
+    } else {
+        maxSend = Math.max(1, source.ships);
+        slider.min = 1;
+        slider.max = maxSend;
+        slider.value = Math.min(maxSend, Math.floor(source.ships * 0.5));
+        if (slider.value < 1) slider.value = 1;
+        moveWarning.innerText = "";
+        confirmActionBtn.disabled = false;
+
+        // ★ ПОКАЗЫВАЕМ КНОПКУ ЛИЧНОГО БОЯ ТОЛЬКО ПРИ АТАКЕ ВРАГА
+        if (target.owner !== FACTIONS.VEDIC.id) {
+            personalBattleBtn.style.display = 'inline-block';
+        } else {
+            personalBattleBtn.style.display = 'none';
+        }
+    }
+
+    updateModalValues();
+    actionModal.style.display = 'block';
+}
+
+function closeActionModal() {
+    actionModal.style.display = 'none';
+    confirmActionBtn.disabled = false;
+    moveWarning.innerText = "";
+}
+
+function updateModalValues() {
+    const val = parseInt(slider.value) || 0;
+    const total = pendingSourcePlanet ? pendingSourcePlanet.ships : 0;
+    document.getElementById('sendCount').innerText = val;
+    document.getElementById('garrisonCount').innerText = total - val;
+}
+
+slider.addEventListener('input', updateModalValues);
+
+function confirmAction() {
+    if (confirmActionBtn.disabled) return;
+
+    if (pendingSourcePlanet && pendingTargetPlanet) {
+        const force = parseInt(slider.value);
+        if (force > 0) {
+            startAnimation(
+                pendingSourcePlanet.id,
+                pendingTargetPlanet.id,
+                force,
+                FACTIONS.VEDIC.id,
+                isMovingMode ? 'move' : 'attack'
+            );
+        }
+    }
+    closeActionModal();
+}
+
+// ФУНКЦИЯ ЗАПУСКА ЛИЧНОГО БОЯ
+// ★ ИСПРАВЛЕННАЯ ФУНКЦИЯ ЗАПУСКА ЛИЧНОГО БОЯ
+// ★ ИСПРАВЛЕННАЯ ФУНКЦИЯ ЗАПУСКА ЛИЧНОГО БОЯ (С ЧЕСТНОЙ ЭВАКУАЦИЕЙ)
+async function launchPersonalBattle() {
+    if (!pendingSourcePlanet || !pendingTargetPlanet) return;
+
+    const attackForce = parseInt(document.getElementById('sendCount').innerText);
+    if (attackForce < 1) return;
+
+    // Сохраняем ссылки во временные переменные
+    const source = pendingSourcePlanet;
+    const target = pendingTargetPlanet;
+
+    // Закрываем меню
+    closeActionModal();
+
+    // Сбрасываем глобальные переменные
+    pendingSourcePlanet = null;
+    pendingTargetPlanet = null;
+    selectedPlanet = null;
+
+    try {
+        // Вызываем мост
+        const result = await BattleBridge.launchBattle(
+            'saturn_prime',
+            attackForce,
+            'vedic_squad',
+            target.ships
+        );
+
+        console.log("Бой завершен!", result);
+
+        // ★ ЛОГИКА ОБРАБОТКИ РЕЗУЛЬТАТА
+
+        if (result.outcome === 'evacuation') {
+            // --- ЭВАКУАЦИЯ ---
+            // При эвакуации мы считаем, что вернулись ВСЕ отправленные корабли.
+            // Никаких вычитаний и сложений. Просто ничего не меняем в количестве кораблей источника.
+            // (Так как мы их уже вычли бы при отправке, но в этой модели мы вычитаем только по результату).
+
+            // В нашей текущей логике мы еще не вычитали корабли!
+            // Поэтому при эвакуации мы просто ничего не делаем с количеством кораблей.
+            // Они остались на базе.
+
+            showReport("ЭВАКУАЦИЯ", `Флот вернулся на базу ${source.name}.<br>Потерь нет.`, "log-neutral");
+
+        } else if (result.winner === 'attacker') {
+            // --- ПОБЕДА ---
+            // Планета захвачена.
+            target.owner = FACTIONS.VEDIC.id;
+            target.ships = result.attackerSurvivors;
+
+            // Из источника списываем отправленные
+            source.ships -= attackForce;
+
+            showReport("ПОБЕДА В БОЮ", `Планета ${target.name} захвачена!<br>Осталось кораблей: ${result.attackerSurvivors}`, "log-good");
+
+        } else {
+            // --- ПОРАЖЕНИЕ ---
+            // Флот уничтожен.
+            source.ships -= attackForce;
+            showReport("ПОРАЖЕНИЕ В БОЮ", "Ваш флот уничтожен в личном бою. Планета осталась у врага.", "log-bad");
+        }
+
+        // Обновляем отрисовку карты
+        draw();
+
+    } catch (e) {
+        console.error("Ошибка запуска боя:", e);
+        alert("Не удалось запустить симуляцию боя.");
+    }
+}
+
+function showReport(title, text, type) {
+    gamePausedForReport = true;
+    reportFromAI = (currentAiIndex >= 0);
+
+    document.getElementById('reportTitle').innerText = title;
+    document.getElementById('reportTitle').style.color = type === 'log-good' ? '#00ff88' : (type === 'log-bad' ? '#ff3333' : '#00aaff');
+    document.getElementById('reportContent').innerHTML = text;
+    reportModal.style.display = 'block';
+}
+
+function closeReportModal() {
+    reportModal.style.display = 'none';
+    gamePausedForReport = false;
+
+    if (reportFromAI) {
+        reportFromAI = false;
+        advanceAI();
+    } else {
+        currentAiIndex = -1;
+        advanceAI();
+    }
+}
+
+function showSkipModal(factionId) {
+    if (autoplay) {
+        return;
+    }
+    const f = Object.values(FACTIONS).find(fac => fac.id === factionId);
+    gamePausedForReport = true;
+    document.getElementById('skipTitle').innerText = "ПРОПУСК ХОДА";
+    document.getElementById('skipTitle').style.color = f.color;
+    document.getElementById('skipText').innerHTML = `Фракция <b style="color:${f.color}">${f.name}</b> не предпринимает действий в этот ход.`;
+    skipModal.style.display = 'block';
+}
+
+function closeSkipModal() {
+    skipModal.style.display = 'none';
+    gamePausedForReport = false;
+    advanceAI();
+}
+
+function advanceAI() {
+    if (gameOver) return;
+
+    let nextFound = false;
+    while (currentAiIndex + 1 < aiQueue.length) {
+        currentAiIndex++;
+        const candidate = aiQueue[currentAiIndex];
+        if (factionIsAlive(candidate)) {
+            nextFound = true;
+            break;
+        }
+    }
+
+    if (!nextFound) {
+        endRound();
+        return;
+    }
+
+    const factionId = aiQueue[currentAiIndex];
+
+    setTimeout(() => {
+        if (gameOver) return;
+        if (aiTurnInProgress) return;
+        aiTurnInProgress = true;
+
+        const acted = aiTurn(factionId);
+        aiTurnInProgress = false;
+
+        if (!acted) {
+            showSkipModal(factionId);
+        }
+    }, 700);
+}
+
+function skipTurn() {
+    if (gameOver || gamePausedForReport || activeAnimation) return;
+    if (currentAiIndex !== -1) return;
+    if (autoplay) return;
+    selectedPlanet = null;
+    currentAiIndex = -1;
+    advanceAI();
+}
+
+function endRound() {
+    if (gameOver) return;
+
+    turn++;
+    currentAiIndex = -1;
+
+    planets.forEach(p => {
+        p.ships = Math.min(CONFIG.maxShips, p.ships + p.production);
+    });
+
+    checkWinCondition();
+
+    if (!gameOver) {
+        if (autoplay) {
+            autoplayIndex = -1;
+            advanceAutoplay();
+        } else {
+            skipTurnBtn.style.display = 'inline-block';
+            aiVedicBtn.style.display = 'inline-block';
+        }
+    }
+}
+
+// ============================================================
+// АВТОИГРА
+// ============================================================
+
+function toggleAutoplay() {
+    if (gameOver) return;
+    autoplay = !autoplay;
+
+    if (autoplay) {
+        autoplayBtn.classList.add('active');
+        autoplayBtn.innerText = 'АВТОИГРА: ВКЛ';
+        skipTurnBtn.style.display = 'none';
+        aiVedicBtn.style.display = 'none';
+        closeActionModal();
+        if (reportModal.style.display === 'block') {
+            reportModal.style.display = 'none';
+            gamePausedForReport = false;
+        }
+        if (skipModal.style.display === 'block') {
+            skipModal.style.display = 'none';
+            gamePausedForReport = false;
+        }
+        selectedPlanet = null;
+        currentAiIndex = -1;
+        autoplayIndex = -1;
+        advanceAutoplay();
+    } else {
+        autoplayBtn.classList.remove('active');
+        autoplayBtn.innerText = 'АВТОИГРА';
+        if (!activeAnimation && !gamePausedForReport) {
+            currentAiIndex = -1;
+            skipTurnBtn.style.display = 'inline-block';
+            aiVedicBtn.style.display = 'inline-block';
+        }
+    }
+}
+
+function advanceAutoplay() {
+    if (gameOver || !autoplay) return;
+    if (activeAnimation) return;
+
+    // Ищем следующую живую фракцию строго по порядку
+    let nextFound = false;
+    for (let i = autoplayIndex + 1; i < AUTOPLAY_ORDER.length; i++) {
+        if (factionIsAlive(AUTOPLAY_ORDER[i])) {
+            autoplayIndex = i;
+            nextFound = true;
+            break;
+        }
+    }
+
+    if (!nextFound) {
+        // Круг завершён — конец раунда
+        autoplayIndex = -1;
+        endRound();
+        return;
+    }
+
+    const factionId = AUTOPLAY_ORDER[autoplayIndex];
+
+    setTimeout(() => {
+        if (gameOver || !autoplay) return;
+        if (activeAnimation) return;
+
+        const state = cloneState();
+        const depth = getSearchDepth(factionId);
+        const result = findBestMove(state, factionId, depth, CONFIG.aiDiscretization);
+        const move = result.move;
+
+        if (!move || move.type === 'skip') {
+            advanceAutoplay();
+            return;
+        }
+
+        startAnimation(move.fromId, move.toId, move.force, factionId, move.type);
+    }, 300);
+}
+
+function draw() {
+    time += 0.016;
+
+    drawBackground();
+
+    connections.forEach(c => {
+        const p1 = planets[c.from];
+        const p2 = planets[c.to];
+
+        const x1 = (p1.x + cameraOffset.x) * cameraScale + width / 2;
+        const y1 = (p1.y + cameraOffset.y) * cameraScale + height / 2;
+        const x2 = (p2.x + cameraOffset.x) * cameraScale + width / 2;
+        const y2 = (p2.y + cameraOffset.y) * cameraScale + height / 2;
+
+        if (x1 < -1000 && x2 < -1000) return;
+
+        ctx.beginPath();
+        ctx.moveTo(x1, y1);
+        ctx.lineTo(x2, y2);
+
+        if (p1.owner === p2.owner) {
+            const f = Object.values(FACTIONS).find(fac => fac.id === p1.owner);
+            ctx.strokeStyle = f.color;
+            ctx.globalAlpha = 0.55;
+        } else {
+            ctx.strokeStyle = '#8899aa';
+            ctx.globalAlpha = 0.35;
+        }
+
+        ctx.setLineDash([10 * cameraScale, 8 * cameraScale]);
+        ctx.lineWidth = 2.5 * cameraScale;
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.globalAlpha = 1.0;
+    });
+
+    planets.forEach(p => {
+        p.rotation += p.rotationSpeed;
+        const isSelected = selectedPlanet && selectedPlanet.id === p.id;
+        const isNeighbor = selectedPlanet && selectedPlanet.connections.includes(p.id);
+        const isTargetable = isNeighbor && selectedPlanet.owner === FACTIONS.VEDIC.id && p.id !== selectedPlanet.id;
+
+        p.draw(ctx, isSelected, isTargetable);
+    });
+
+    if (!gamePausedForReport) {
+        updateAnimation();
+    }
+    drawAnimation();
+
+    requestAnimationFrame(draw);
+}
+
+canvas.addEventListener('mousedown', e => {
+    if (gameOver || gamePausedForReport || activeAnimation) return;
+    if (currentAiIndex !== -1) return;
+    if (autoplay) return;
+
+    const rect = canvas.getBoundingClientRect();
+    const mx = e.clientX - rect.left;
+    const my = e.clientY - rect.top;
+
+    let clickedPlanet = null;
+    planets.forEach(p => {
+        const screenX = (p.x + cameraOffset.x) * cameraScale + width / 2;
+        const screenY = (p.y + cameraOffset.y) * cameraScale + height / 2;
+        const screenR = p.radius * cameraScale;
+
+        if (Math.hypot(screenX - mx, screenY - my) < screenR + 10) {
+            clickedPlanet = p;
+        }
+    });
+
+    if (clickedPlanet) {
+        if (selectedPlanet && selectedPlanet.id !== clickedPlanet.id
+            && selectedPlanet.owner === FACTIONS.VEDIC.id
+            && selectedPlanet.connections.includes(clickedPlanet.id)) {
+            const isMove = clickedPlanet.owner === FACTIONS.VEDIC.id;
+            openActionModal(selectedPlanet, clickedPlanet, isMove);
+        } else if (clickedPlanet.owner === FACTIONS.VEDIC.id) {
+            selectedPlanet = clickedPlanet;
+        } else {
+            selectedPlanet = null;
+        }
+    } else {
+        isDragging = true;
+        lastMousePos = { x: e.clientX, y: e.clientY };
+        selectedPlanet = null;
+    }
+});
+
+window.addEventListener('mousemove', e => {
+    if (isDragging) {
+        const dx = e.clientX - lastMousePos.x;
+        const dy = e.clientY - lastMousePos.y;
+        cameraOffset.x += dx / cameraScale;
+        cameraOffset.y += dy / cameraScale;
+        lastMousePos = { x: e.clientX, y: e.clientY };
+    }
+});
+
+window.addEventListener('mouseup', () => {
+    isDragging = false;
+});
+
+canvas.addEventListener('wheel', e => {
+    e.preventDefault();
+    const zoomIntensity = 0.1;
+    const delta = e.deltaY < 0 ? 1 + zoomIntensity : 1 - zoomIntensity;
+
+    const newScale = cameraScale * delta;
+    if (newScale > 0.2 && newScale < 5.0) {
+        cameraScale = newScale;
+    }
+}, { passive: false });
+
+function checkWinCondition() {
+    const vedicCount = planets.filter(p => p.owner === FACTIONS.VEDIC.id).length;
+    const totalPlanets = planets.length;
+
+    document.getElementById('score-vedic').innerText = vedicCount;
+    document.getElementById('score-imperial').innerText = planets.filter(p => p.owner === FACTIONS.IMPERIAL.id).length;
+    document.getElementById('score-anarchist').innerText = planets.filter(p => p.owner === FACTIONS.ANARCHIST.id).length;
+
+    if (vedicCount === totalPlanets) {
+        alert("ПОБЕДА! Галактика объединена под властью Прави!");
+        gameOver = true;
+        skipTurnBtn.style.display = 'none';
+        aiVedicBtn.style.display = 'none';
+        autoplay = false;
+        autoplayBtn.classList.remove('active');
+        autoplayBtn.innerText = 'АВТОИГРА';
+    } else if (vedicCount === 0) {
+        alert("ПОРАЖЕНИЕ! Ведическое Королевство пало.");
+        gameOver = true;
+        skipTurnBtn.style.display = 'none';
+        aiVedicBtn.style.display = 'none';
+        autoplay = false;
+        autoplayBtn.classList.remove('active');
+        autoplayBtn.innerText = 'АВТОИГРА';
+    }
+}
+
+generateGalaxy();
+checkWinCondition();
+skipTurnBtn.style.display = 'inline-block';
+aiVedicBtn.style.display = 'inline-block';
+draw();
+</script>
+</body>
+</html>
